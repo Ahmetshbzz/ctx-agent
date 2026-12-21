@@ -1,3 +1,7 @@
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 import unittest
 
 from replay import classify, compare
@@ -18,3 +22,17 @@ class ReplayTest(unittest.TestCase):
         for bad in [{}, {"x": None}, {"x": 1}, {"y": True}]:
             with self.assertRaises(ValueError):
                 compare([{"x": True}] * 4 + [bad])
+
+    def test_cli_rejects_duplicate_names_even_when_last_result_passes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "candidate.json"
+            file.write_text('{"check": false, "check": true}', encoding="utf-8")
+            process = subprocess.run(
+                [sys.executable, str(Path(__file__).with_name("replay.py")), *([str(file)] * 5)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(process.returncode, 2)
+            self.assertIn("Duplicate check name", process.stderr)
+            self.assertIn("candidate.json", process.stderr)
+            self.assertEqual(process.stdout, "")

@@ -22,7 +22,7 @@ python replay.py example/base.json example/previous.json example/upstream.json e
 python -m unittest -v
 ```
 
-Exit status 0 means the candidate passed every supplied check, 1 means at least one failed, and 2 means invalid input. A pass cannot establish the absence of other bugs. Each file must contain the same nonempty set of named Boolean checks. Keep probe errors separate from observed failures.
+Exit status 0 means the candidate passed every supplied check, 1 means at least one failed, and 2 means invalid input. A pass cannot establish the absence of other bugs. Each file must contain the same nonempty set of named Boolean checks. Duplicate names are rejected so a later result cannot hide an earlier failure. Keep probe errors separate from observed failures.
 
 ## Reproduce the inputs
 

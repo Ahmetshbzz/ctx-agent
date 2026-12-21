@@ -24,6 +24,18 @@ def classify(before, previous, upstream, port, candidate):
     return "preserved"
 
 
+def load_checks(path):
+    def unique_checks(pairs):
+        checks = {}
+        for name, result in pairs:
+            if name in checks:
+                raise ValueError(f"{path}: Duplicate check name {name!r}")
+            checks[name] = result
+        return checks
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_checks)
+
+
 def compare(rows):
     if len(rows) != 5:
         raise ValueError("Expected original base, previous PR, upstream, port and candidate")
@@ -46,7 +58,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     paths = [args.base, args.previous, args.upstream, args.port, args.candidate]
     try:
-        report = compare([json.loads(p.read_text(encoding="utf-8")) for p in paths])
+        report = compare([load_checks(p) for p in paths])
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2))
