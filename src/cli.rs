@@ -54,6 +54,24 @@ pub enum Commands {
         max_results: usize,
     },
 
+    /// Save a local checkpoint for another coding session
+    Handoff {
+        task: String,
+        #[arg(long)]
+        next: String,
+        /// Record a failed approach or blocker (repeatable)
+        #[arg(long)]
+        tried: Vec<String>,
+    },
+
+    /// Read a checkpoint and compare Git state
+    Resume {
+        #[arg(long, conflicts_with = "list")]
+        id: Option<i64>,
+        #[arg(long)]
+        list: bool,
+    },
+
     /// Show blast radius of changing a file
     BlastRadius {
         /// File path (relative to project root)

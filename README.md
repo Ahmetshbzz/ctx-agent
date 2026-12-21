@@ -111,6 +111,40 @@ ctx status --json                   # agent için JSON
 Sonraki taramalar incremental: sadece değişen dosyalar yeniden analiz edilir
 (`ctx scan`).
 
+## Bir oturumdan diğerine geçiş
+
+Aynı makinede ve aynı Git çalışma dizininde görev devretmek için önce `ctx init`
+çalıştır. Oturumu kapatmadan önce bir kayıt bırak.
+
+```bash
+ctx handoff "Ödeme hatasını yeniden üret" \
+  --tried "Boş sepet testi geçti" \
+  --next "İndirimli sepet testini çalıştır"
+
+# Başka bir terminalde veya başka bir agent ile
+ctx resume
+ctx resume --list
+ctx resume --id 1 --json
+```
+
+MCP istemcisinde `ctx_handoff` aracına `project_path`, `task`, `next` ve isteğe
+bağlı `tried` dizisini ver. `ctx_resume` aynı dizinde en son kaydı açar.
+`list: true` ile geçmişi görüntüle veya `id` ile bir kayıt seç.
+
+- `pending_at_save` ve `pending_now` iki andaki bekleyen dosyalardır.
+  `pending_changes` bu dosyalardan içeriği veya Git durumu değişenleri gösterir.
+  Bir dosya commit edilince bekleyenler listesinden çıkar.
+- `head_changed` dal veya commit değişimini bildirir. İki temiz commit
+  arasındaki dosya farkları için `git diff <eski_sha> HEAD` kullan.
+- Son 20 kayıt proje başına yerel SQLite veritabanında tutulur. Dal değiştirince
+  de görünür. Dosya içerikleri yerine parmak izleri saklanır. Git'in yok saydığı
+  izlenmeyen dosyalar atlanır. Görev notları düz metindir, gizli bilgi yazma.
+- Kayıt elle alınır. Komutlar kodu geri yüklemez, sohbet geçmişini okumaz veya
+  kayıttaki talimatları çalıştırmaz. Notları uygulamadan önce doğrula.
+
+Uçtan uca test için proje kökünde `cargo build`, ardından `mcp-server` içinde
+`npm ci && npm run build && node --test tests/handoff.test.mjs` çalıştır.
+
 ## MCP server (agent entegrasyonu)
 
 `mcp-server/` altında TypeScript bir MCP server var:
@@ -136,7 +170,7 @@ MCP config'e ekle:
 
 Araçlar: `ctx_init`, `ctx_status`, `ctx_map`, `ctx_scan`, `ctx_query`, `ctx_grep`,
 `ctx_blast_radius`, `ctx_decisions`, `ctx_learn`, `ctx_warnings`, `ctx_overview`,
-`ctx_guard`.
+`ctx_guard`, `ctx_handoff`, `ctx_resume`.
 
 Bilinen davranışlar:
 
@@ -199,6 +233,8 @@ Commands:
   health        Machine-readable index health
   query         Search symbols and files (FTS5)
   grep          Raw text search (built-in, rg-like)
+  handoff       Save a local session checkpoint
+  resume        Compare a checkpoint with current Git state
   blast-radius  Blast radius of changing a file
   decisions     Recorded decisions
   learn         Add a knowledge note

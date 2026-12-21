@@ -145,6 +145,26 @@ impl Database {
     }
 }
 
+impl Database {
+    /// Keep a bounded, atomic history even when several clients checkpoint concurrently.
+    pub fn save_handoff(&self, payload: &str) -> Result<i64> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute("INSERT INTO handoffs(payload) VALUES (?1)", [payload])?;
+        let id = tx.last_insert_rowid();
+        tx.execute("DELETE FROM handoffs WHERE id <= ?1", [id - 20])?;
+        tx.commit()?;
+        Ok(id)
+    }
+
+    pub fn handoffs(&self) -> Result<Vec<(i64, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, payload FROM handoffs ORDER BY id DESC")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

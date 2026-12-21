@@ -13,6 +13,7 @@ mod blast_radius;
 mod decisions;
 mod ensure_watch;
 mod grep;
+mod handoff;
 mod health;
 mod init;
 mod learn;
@@ -27,10 +28,19 @@ mod watch_status;
 pub fn run(command: Commands, root: &Path, json_mode: bool) -> Result<()> {
     let skip_auto_watch = matches!(
         &command,
-        Commands::Watch | Commands::EnsureWatch | Commands::WatchStatus | Commands::Health
+        Commands::Handoff { .. }
+            | Commands::Resume { .. }
+            | Commands::Watch
+            | Commands::EnsureWatch
+            | Commands::WatchStatus
+            | Commands::Health
     );
 
     match command {
+        Commands::Handoff { task, next, tried } => {
+            handoff::save(root, task, next, tried, json_mode)?
+        }
+        Commands::Resume { id, list } => handoff::resume(root, id, list, json_mode)?,
         Commands::Init => init::cmd_init(root, json_mode)?,
         Commands::Scan => scan::cmd_scan(root, json_mode)?,
         Commands::Map => map::cmd_map(root, json_mode)?,

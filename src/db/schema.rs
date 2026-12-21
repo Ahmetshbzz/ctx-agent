@@ -44,6 +44,11 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
             related_files   TEXT NOT NULL DEFAULT '[]'
         );
 
+        CREATE TABLE IF NOT EXISTS handoffs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            payload TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS meta (
             key             TEXT PRIMARY KEY,
             value           TEXT NOT NULL

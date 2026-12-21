@@ -36,6 +36,15 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
         }
     };
 
+    if matches!(repo.head(), Err(e) if e.code() == git2::ErrorCode::UnbornBranch) {
+        return Ok(GitAnalysisResult {
+            commits_analyzed: 0,
+            files_with_stats: 0,
+            decisions_found: 0,
+            error: None,
+        });
+    }
+
     let mut revwalk = repo.revwalk()?;
     revwalk.set_sorting(Sort::TIME)?;
     revwalk
