@@ -1,0 +1,10 @@
+{
+  "BertConfig: missing file rejected": true,
+  "BertConfig: optional probe": true,
+  "BertConfig: empty object loads defaults": true,
+  "BertConfig: explicit value": true,
+  "PreTrainedConfig: missing file rejected": true,
+  "PreTrainedConfig: optional probe": true,
+  "PreTrainedConfig: empty object loads defaults": true,
+  "PreTrainedConfig: explicit value": true
+}
