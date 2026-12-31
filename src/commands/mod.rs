@@ -64,7 +64,7 @@ fn ensure_initialized(root: &Path) -> Result<Database> {
     if !Database::exists(root) {
         anyhow::bail!(
             "ctx-agent is not initialized in this project.\nRun {} first.",
-            "ctx-agent init".cyan()
+            "ctx init".cyan()
         );
     }
     Database::open(root)

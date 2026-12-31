@@ -253,6 +253,20 @@ from pathlib import Path
     }
 
     #[test]
+    fn test_parse_python_relative_import() {
+        let result = parse_file("from .app import Flask\n", "python").unwrap();
+        assert_eq!(result.imports.len(), 1);
+        assert_eq!(result.imports[0].path, ".app");
+    }
+
+    #[test]
+    fn test_parse_tsx_jsx_function() {
+        let source = "export function Hello() { return <span>hi</span>; }\n";
+        let result = parse_file(source, "tsx").unwrap();
+        assert!(result.symbols.iter().any(|symbol| symbol.name == "Hello"));
+    }
+
+    #[test]
     fn test_parse_python_decorated_function() {
         let source = r#"
 @app.route('/api/users')

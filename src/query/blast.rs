@@ -8,8 +8,9 @@ pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
     let file_id = match db.get_file_id(file_path)? {
         Some(id) => id,
         None => {
-            println!("  {} File not found: {}", "ERROR".red(), file_path);
-            return Ok(());
+            anyhow::bail!(
+                "File not found in the index: {file_path}. Run `ctx scan` if the file is new, or pass a path relative to the project root."
+            );
         }
     };
 
