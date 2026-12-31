@@ -5,10 +5,10 @@ use super::models::FileHealth;
 
 impl Database {
     // =================================================================
-    // File stats operations
+    // Dosya istatistik işlemleri
     // =================================================================
 
-    /// Upsert file stats
+    /// Dosya istatistiklerini yazar veya günceller.
     pub fn upsert_file_stats(
         &self,
         file_id: i64,
@@ -27,7 +27,7 @@ impl Database {
         Ok(())
     }
 
-    /// Get file health overview (for warnings)
+    /// Uyarılar için dosya sağlık özetini döndürür.
     pub fn get_file_health(&self) -> Result<Vec<FileHealth>> {
         let mut stmt = self.conn.prepare(
             "SELECT f.path, f.language, f.line_count,
@@ -70,17 +70,17 @@ impl Database {
     }
 
     // =================================================================
-    // Aggregate stats
+    // Toplu istatistikler
     // =================================================================
 
-    /// Count total files
+    /// Toplam dosya sayısını döndürür.
     pub fn count_files(&self) -> Result<i64> {
         Ok(self
             .conn
             .query_row("SELECT COUNT(*) FROM files", [], |row| row.get(0))?)
     }
 
-    /// Total lines of code
+    /// Toplam satır sayısını döndürür.
     pub fn total_lines(&self) -> Result<i64> {
         Ok(self.conn.query_row(
             "SELECT COALESCE(SUM(line_count), 0) FROM files",
@@ -89,7 +89,7 @@ impl Database {
         )?)
     }
 
-    /// Language breakdown
+    /// Dil dağılımını döndürür.
     pub fn language_stats(&self) -> Result<Vec<(String, i64, i64)>> {
         let mut stmt = self.conn.prepare(
             "SELECT language, COUNT(*), SUM(line_count) FROM files GROUP BY language ORDER BY SUM(line_count) DESC"

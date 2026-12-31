@@ -4,7 +4,7 @@ use super::core::Database;
 use super::models::TrackedFile;
 
 impl Database {
-    /// Insert or update a file record
+    /// Dosya kaydını ekler veya günceller.
     pub fn upsert_file(
         &self,
         path: &str,
@@ -24,7 +24,7 @@ impl Database {
         Ok(self.conn.last_insert_rowid())
     }
 
-    /// Get file by path
+    /// Yola göre dosyayı döndürür.
     pub fn get_file_by_path(&self, path: &str) -> Result<Option<TrackedFile>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, path, language, size_bytes, hash, line_count, last_analyzed FROM files WHERE path = ?1"
@@ -80,7 +80,7 @@ impl Database {
             .collect())
     }
 
-    /// Get file ID by path
+    /// Yola göre dosya kimliğini döndürür.
     pub fn get_file_id(&self, path: &str) -> Result<Option<i64>> {
         let mut stmt = self.conn.prepare("SELECT id FROM files WHERE path = ?1")?;
         let result = stmt.query_row(rusqlite::params![path], |row| row.get(0));
@@ -91,7 +91,7 @@ impl Database {
         }
     }
 
-    /// Get all files
+    /// Tüm dosyaları döndürür.
     pub fn get_all_files(&self) -> Result<Vec<TrackedFile>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, path, language, size_bytes, hash, line_count, last_analyzed FROM files ORDER BY path"
@@ -110,7 +110,7 @@ impl Database {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// Remove files not in the given list (for detecting deleted files)
+    /// Verilen listede olmayan dosyaları siler.
     pub fn remove_files_not_in(&self, paths: &[String]) -> Result<usize> {
         if paths.is_empty() {
             // Tarama hiç dosya bulmadıysa eski kayıtlar da silinmeli.

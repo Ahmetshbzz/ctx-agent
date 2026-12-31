@@ -6,7 +6,7 @@ mod tests {
     use crate::db::models::SymbolKind;
 
     // =====================================================================
-    // Rust parser tests
+    // Rust ayrıştırıcı testleri
     // =====================================================================
 
     #[test]
@@ -60,7 +60,7 @@ impl Foo {
 }
 "#;
         let result = parse_file(source, "rust").unwrap();
-        // struct + 2 methods
+        // struct + 2 metot
         let methods: Vec<_> = result
             .symbols
             .iter()
@@ -115,7 +115,7 @@ trait Drawable {
     }
 
     // =====================================================================
-    // TypeScript / JavaScript parser tests
+    // TypeScript / JavaScript ayrıştırıcı testleri
     // =====================================================================
 
     #[test]
@@ -204,7 +204,7 @@ import path from 'path';
     }
 
     // =====================================================================
-    // Python parser tests
+    // Python ayrıştırıcı testleri
     // =====================================================================
 
     #[test]
@@ -342,14 +342,14 @@ class Service:
         return LOCAL
 "#;
         let result = parse_file(source, "python").unwrap();
-        // Only the class + its method; LIMIT/LOCAL are not module-level.
+        // Yalnızca sınıf ve metodu; LIMIT/LOCAL modül düzeyi değildir.
         assert_eq!(result.symbols.len(), 1);
         assert_eq!(result.symbols[0].name, "Service");
         assert_eq!(result.symbols[0].children.len(), 1);
     }
 
     // =====================================================================
-    // Edge cases
+    // Uç durumlar
     // =====================================================================
 
     #[test]
@@ -371,7 +371,7 @@ class Service:
     fn test_parse_invalid_syntax_no_crash() {
         let source = "fn { { { unclosed brackets";
         let result = parse_file(source, "rust");
-        // Should not crash — tree-sitter is error-tolerant
+        // Çökmemeli; tree-sitter hata toleranslıdır.
         assert!(result.is_ok());
     }
 
@@ -384,7 +384,7 @@ fn second() {}
 "#;
         let result = parse_file(source, "rust").unwrap();
         assert!(result.symbols.len() >= 2);
-        // Line numbers should be 1-indexed (not 0-indexed)
+        // Satır numaraları 1 tabanlı olmalı.
         for sym in &result.symbols {
             assert!(
                 sym.start_line >= 1,
@@ -395,7 +395,7 @@ fn second() {}
     }
 
     // =====================================================================
-    // Go parser tests
+    // Go ayrıştırıcı testleri
     // =====================================================================
 
     #[test]
@@ -439,7 +439,7 @@ func (u *User) GetName() string {
 
         let struct_sym = result.symbols.iter().find(|s| s.name == "User").unwrap();
         assert!(matches!(struct_sym.kind, SymbolKind::Struct));
-        // Fields are extracted as children
+        // Alanlar çocuk olarak çıkarılır.
         assert!(struct_sym.children.len() >= 2);
 
         let method_sym = result.symbols.iter().find(|s| s.name == "GetName").unwrap();

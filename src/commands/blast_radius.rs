@@ -35,7 +35,7 @@ pub(super) fn cmd_blast_radius(root: &Path, path: &str, json_mode: bool) -> Resu
             })
             .collect();
 
-        // Transitive blast radius
+        // Geçişli etki alanı
         let radius = ctx::analyzer::graph::blast_radius(&db, file_id)?;
         let radius_list: Vec<_> = radius
             .iter()

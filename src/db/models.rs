@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
-/// A tracked file in the project
+/// Projede izlenen dosya
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrackedFile {
     pub id: i64,
@@ -13,7 +13,7 @@ pub struct TrackedFile {
     pub last_analyzed: String,
 }
 
-/// Kind of symbol extracted from source code
+/// Kaynak koddan çıkarılan sembol türü
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum SymbolKind {
     Function,
@@ -90,7 +90,7 @@ impl FromStr for SymbolKind {
     }
 }
 
-/// A code symbol (function, class, struct, etc.)
+/// Kod sembolü (fonksiyon, sınıf, struct vb.)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Symbol {
     pub id: i64,
@@ -103,7 +103,7 @@ pub struct Symbol {
     pub parent_symbol_id: Option<i64>,
 }
 
-/// A dependency between two files
+/// İki dosya arasındaki bağımlılık
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Dependency {
     pub id: i64,
@@ -114,7 +114,7 @@ pub struct Dependency {
     pub imported_names: String,
 }
 
-/// A recorded decision
+/// Kaydedilmiş karar
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Decision {
     pub id: i64,
@@ -125,7 +125,7 @@ pub struct Decision {
     pub related_files: String,
 }
 
-/// A knowledge note
+/// Bilgi notu
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Knowledge {
     pub id: i64,
@@ -135,7 +135,7 @@ pub struct Knowledge {
     pub timestamp: String,
 }
 
-/// Git file stats
+/// Git dosya istatistikleri
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FileStats {
     pub file_id: i64,
@@ -145,7 +145,7 @@ pub struct FileStats {
     pub contributors: i64,
 }
 
-/// File health metrics for warnings
+/// Uyarılar için dosya sağlık ölçüleri
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FileHealth {
     pub path: String,

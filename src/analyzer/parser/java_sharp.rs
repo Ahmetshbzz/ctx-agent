@@ -67,7 +67,7 @@ pub fn extract_java_csharp(
 }
 
 fn extract_type_decl(node: Node, source: &[u8], language: &str) -> Option<ExtractedSymbol> {
-    let name_node = node.child_by_field_name("name")?; // Both Java and C# use "name"
+    let name_node = node.child_by_field_name("name")?; // Java ve C# name alanını kullanır
     let name = node_text(name_node, source);
 
     let kind_str = node.kind();
@@ -93,7 +93,7 @@ fn extract_type_decl(node: Node, source: &[u8], language: &str) -> Option<Extrac
                     }
                 }
                 "field_declaration" => {
-                    // Extract fields
+                    // Alanları çıkar.
                     if let Some(field) = extract_field(child, source) {
                         children.push(field);
                     }
@@ -104,7 +104,7 @@ fn extract_type_decl(node: Node, source: &[u8], language: &str) -> Option<Extrac
                         children.push(prop);
                     }
                 }
-                // Nested types
+                // İç içe tipler
                 "class_declaration"
                 | "interface_declaration"
                 | "struct_declaration"
@@ -176,7 +176,7 @@ fn extract_property(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
 
     Some(ExtractedSymbol {
         name,
-        kind: SymbolKind::Method, // Property usually behaves like methods
+        kind: SymbolKind::Method, // Özellikler genelde metot gibi davranır
         start_line: node.start_position().row + 1,
         end_line: node.end_position().row + 1,
         signature,
@@ -215,7 +215,7 @@ fn extract_java_import(node: Node, source: &[u8], imports: &mut Vec<ExtractedImp
     // import java.util.List;
     // static import java.lang.Math.*;
     if let Some(name) = node.child_by_field_name("name") {
-        // or "path"? tree-sitter-java usually has name
+        // tree-sitter-java genelde name alanını kullanır.
         imports.push(ExtractedImport {
             path: node_text(name, source),
             kind: "import".to_string(),
@@ -227,7 +227,7 @@ fn extract_java_import(node: Node, source: &[u8], imports: &mut Vec<ExtractedImp
 fn extract_csharp_using(node: Node, source: &[u8], imports: &mut Vec<ExtractedImport>) {
     // using System;
     if let Some(name) = node.child_by_field_name("name") {
-        // In C# it might be "name" or just child
+        // C# tarafında name veya doğrudan çocuk olabilir.
         imports.push(ExtractedImport {
             path: node_text(name, source),
             kind: "using".to_string(),

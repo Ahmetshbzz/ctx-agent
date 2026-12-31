@@ -5,10 +5,10 @@ use super::models::Decision;
 
 impl Database {
     // =================================================================
-    // Decision operations
+    // Karar işlemleri
     // =================================================================
 
-    /// Insert a decision
+    /// Karar ekler.
     pub fn insert_decision(
         &self,
         description: &str,
@@ -24,7 +24,7 @@ impl Database {
         Ok(changed > 0)
     }
 
-    /// Get all decisions
+    /// Tüm kararları döndürür.
     pub fn get_decisions(&self) -> Result<Vec<Decision>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, timestamp, description, source, commit_hash, related_files

@@ -4,14 +4,14 @@ use super::core::Database;
 use super::models::{Symbol, SymbolKind};
 
 impl Database {
-    /// Clear all symbols for a file
+    /// Bir dosyanın tüm sembollerini siler.
     pub fn clear_symbols(&self, file_id: i64) -> Result<()> {
         self.conn
             .execute("DELETE FROM symbols WHERE file_id = ?1", [file_id])?;
         Ok(())
     }
 
-    /// Insert a symbol
+    /// Sembol ekler.
     #[allow(clippy::too_many_arguments)]
     pub fn insert_symbol(
         &self,
@@ -31,7 +31,7 @@ impl Database {
         Ok(self.conn.last_insert_rowid())
     }
 
-    /// Get all symbols for a file
+    /// Bir dosyanın tüm sembollerini döndürür.
     pub fn get_symbols_for_file(&self, file_id: i64) -> Result<Vec<Symbol>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, file_id, name, kind, start_line, end_line, signature, parent_symbol_id
@@ -53,14 +53,14 @@ impl Database {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// Count total symbols
+    /// Toplam sembol sayısını döndürür.
     pub fn count_symbols(&self) -> Result<i64> {
         Ok(self
             .conn
             .query_row("SELECT COUNT(*) FROM symbols", [], |row| row.get(0))?)
     }
 
-    /// Count symbols by kind
+    /// Sembolleri türe göre sayar.
     pub fn count_symbols_by_kind(&self) -> Result<Vec<(String, i64)>> {
         let mut stmt = self
             .conn

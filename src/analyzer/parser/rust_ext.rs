@@ -4,7 +4,7 @@ use super::{node_text, ExtractedImport, ExtractedSymbol};
 use crate::db::models::SymbolKind;
 
 // ===========================================================================
-// Rust extractor
+// Rust çıkarıcı
 // ===========================================================================
 
 pub fn extract_rust(
@@ -115,7 +115,7 @@ pub fn extract_rust(
                         children: vec![],
                     });
 
-                    // External module declarations (e.g. `mod foo;`) are real file dependencies.
+                    // Dış modül bildirimleri (`mod foo;`) gerçek dosya bağımlılığıdır.
                     if child.child_by_field_name("body").is_none() {
                         imports.push(ExtractedImport {
                             path: n,
@@ -153,7 +153,7 @@ fn extract_rust_function(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
 }
 
 fn extract_rust_impl(node: Node, source: &[u8], symbols: &mut Vec<ExtractedSymbol>) {
-    // Get the type name being implemented
+    // Uygulanan tip adını al.
     let type_name = node
         .child_by_field_name("type")
         .map(|n| node_text(n, source))

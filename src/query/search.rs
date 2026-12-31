@@ -2,7 +2,7 @@ use crate::db::{Database, SearchHit};
 use anyhow::Result;
 use colored::*;
 
-/// Execute a search query and display results
+/// Arama sorgusunu çalıştırır ve sonuçları yazdırır.
 pub fn execute_search(db: &Database, query: &str) -> Result<()> {
     let results = db.search(query)?;
     execute_search_hits(&results, query)

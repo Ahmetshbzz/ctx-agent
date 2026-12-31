@@ -14,7 +14,7 @@ pub fn current_head(project_root: &Path) -> Option<String> {
         .map(|oid| oid.to_string())
 }
 
-/// Stats accumulated per file from git history
+/// Git geçmişinden dosya başına biriken istatistik
 #[derive(Debug, Default)]
 struct GitFileStats {
     commit_count: i64,
@@ -22,7 +22,7 @@ struct GitFileStats {
     contributors: HashSet<String>,
 }
 
-/// Analyze git history and populate file_stats + decisions
+/// Git geçmişini analiz edip file_stats ve kararları doldurur.
 pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnalysisResult> {
     let repo = match Repository::open(project_root) {
         Ok(r) => r,
@@ -52,7 +52,7 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
     let mut decisions_found = 0;
     let mut commits_analyzed = 0;
 
-    // Limit to last 1000 commits for performance
+    // Performans için son 1000 commit ile sınırla.
     let max_commits = 1000;
 
     for oid_result in revwalk {
@@ -79,7 +79,7 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
 
         let message = commit.message().unwrap_or("").to_string();
 
-        // Get changed files by diffing with parent
+        // Üst commit ile fark alarak değişen dosyaları bul.
         let tree = match commit.tree() {
             Ok(t) => t,
             Err(_) => continue,
@@ -114,8 +114,7 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
         )
         .ok();
 
-        // Detect decisions from commit messages
-        // Conventional commits with "feat:", "fix:", "refactor:", "breaking:" etc.
+        // Conventional commit iletilerinden karar çıkar.
         let first_line = message.lines().next().unwrap_or("").trim();
         let is_decision = first_line.starts_with("feat:")
             || first_line.starts_with("feat(")
@@ -140,7 +139,7 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
         }
     }
 
-    // Store file stats
+    // Dosya istatistiklerini kaydet.
     let mut files_with_stats = 0;
     let max_commit_count = file_stats
         .values()
@@ -170,7 +169,7 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
     })
 }
 
-/// Result of git history analysis
+/// Git geçmişi analizi sonucu
 #[derive(Debug)]
 pub struct GitAnalysisResult {
     pub commits_analyzed: usize,

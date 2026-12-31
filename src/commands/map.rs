@@ -20,7 +20,7 @@ pub(super) fn cmd_map(root: &Path, json_mode: bool) -> Result<()> {
         return Ok(());
     }
 
-    // Group files by directory
+    // Dosyaları dizine göre grupla.
     let mut dir_map: std::collections::BTreeMap<String, Vec<&ctx::db::models::TrackedFile>> =
         std::collections::BTreeMap::new();
     for file in &files {

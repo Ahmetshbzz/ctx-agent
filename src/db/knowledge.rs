@@ -5,10 +5,10 @@ use super::models::Knowledge;
 
 impl Database {
     // =================================================================
-    // Knowledge operations
+    // Bilgi notu işlemleri
     // =================================================================
 
-    /// Insert a knowledge note
+    /// Bilgi notu ekler.
     pub fn insert_knowledge(
         &self,
         content: &str,
@@ -22,7 +22,7 @@ impl Database {
         Ok(())
     }
 
-    /// Get all knowledge notes
+    /// Tüm bilgi notlarını döndürür.
     pub fn get_knowledge(&self) -> Result<Vec<Knowledge>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, content, source, related_file, timestamp FROM knowledge ORDER BY timestamp DESC"
@@ -39,7 +39,7 @@ impl Database {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// Get warnings about knowledge
+    /// Bilgi notlarından uyarıları döndürür.
     pub fn get_warnings_knowledge(&self) -> Result<Vec<Knowledge>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, content, source, related_file, timestamp FROM knowledge

@@ -73,7 +73,7 @@ pub struct WatchStatus {
     pub recent_paths: Vec<String>,
 }
 
-/// Start watching for file changes and re-analyze incrementally
+/// Dosya değişikliklerini izler ve artımlı yeniden analiz eder.
 pub fn watch_project(project_root: &Path) -> Result<()> {
     let project_root = Database::canonical_project_root(project_root);
     let project_root_str = project_root.to_string_lossy().to_string();
@@ -107,7 +107,7 @@ pub fn watch_project(project_root: &Path) -> Result<()> {
         }
     })?;
 
-    // Watch the project root (excluding .ctx and .git)
+    // Proje kökünü izle; .ctx ve .git olayları elenir.
     watcher.watch(&project_root, RecursiveMode::Recursive)?;
 
     println!("  Watching for changes... (Ctrl+C to stop)");
@@ -248,8 +248,8 @@ pub fn watch_status(project_root: &Path) -> WatchStatus {
     }
 }
 
-/// Ensure a background watcher process is running for this project.
-/// Intended for agent-driven workflows where explicit `watch` command is not called.
+/// Bu proje için arka plan izleyicisinin çalıştığından emin olur.
+/// Ajan akışında açık `watch` çağrılmadığında kullanılır.
 pub fn ensure_background_watch(project_root: &Path) -> Result<()> {
     if std::env::var("CTX_AGENT_DISABLE_AUTO_WATCH")
         .ok()

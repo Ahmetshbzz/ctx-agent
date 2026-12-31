@@ -6,5 +6,5 @@ pub mod paths;
 pub mod query;
 pub mod watcher;
 
-// Re-export core types
+// Çekirdek tipleri yeniden dışa aktar.
 pub use db::Database;
