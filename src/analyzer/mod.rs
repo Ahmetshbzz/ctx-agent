@@ -10,7 +10,7 @@ use std::path::Path;
 use crate::db::Database;
 use parser::{parse_file, ExtractedSymbol, ParseResult};
 
-/// Run a full analysis of the project
+/// Projenin tam analizini çalıştırır.
 pub fn analyze_project(db: &Database, root: &Path) -> Result<AnalysisResult> {
     let files = scanner::scan_project(root)?;
 
@@ -86,13 +86,13 @@ pub fn analyze_project(db: &Database, root: &Path) -> Result<AnalysisResult> {
         }
     }
 
-    // Remove files that no longer exist
+    // Artık bulunmayan dosyaları sil.
     let removed = db.remove_files_not_in(&all_paths)?;
 
-    // Resolve dependency links
+    // İçe aktarma bağlarını çöz.
     db.resolve_dependencies()?;
 
-    // Rebuild search index
+    // Arama indeksini yeniden kur.
     db.rebuild_search_index()?;
 
     Ok(AnalysisResult {
@@ -105,7 +105,7 @@ pub fn analyze_project(db: &Database, root: &Path) -> Result<AnalysisResult> {
     })
 }
 
-/// Recursively store a symbol and its children
+/// Sembolü ve çocuklarını özyinelemeli kaydeder.
 fn store_symbol(
     db: &Database,
     file_id: i64,
@@ -129,7 +129,7 @@ fn store_symbol(
     Ok(())
 }
 
-/// Result of a project analysis
+/// Proje analizi sonucu
 #[derive(Debug)]
 pub struct AnalysisResult {
     pub total_files: usize,

@@ -2,7 +2,7 @@ use super::{node_text, ExtractedImport, ExtractedSymbol};
 use crate::db::models::SymbolKind;
 use tree_sitter::Node;
 
-/// Extract C and C++ symbols and imports
+/// C ve C++ sembol ile içe aktarmalarını çıkarır.
 pub fn extract_c_cpp(
     node: Node,
     source: &[u8],
@@ -52,15 +52,15 @@ pub fn extract_c_cpp(
 fn extract_function(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     let declarator = node.child_by_field_name("declarator")?;
 
-    // In C++, declarator can be complex. We need to find the "function_declarator" inside it.
+    // C++ declarator karmaşık olabilir; içindeki function_declarator aranır.
     let func_decl = find_function_declarator(declarator)?;
     let name_node = func_decl.child_by_field_name("declarator")?;
 
-    // Handle qualified names (Class::Method)
+    // Nitelikli adları işle (Class::Method).
     let name = node_text(name_node, source);
-    let signature = node_text(func_decl, source); // Rough signature
+    let signature = node_text(func_decl, source); // Kaba imza
 
-    // Determine if it's a method or function (heuristic)
+    // Metot mu fonksiyon mu olduğunu sezgisel belirle.
     let kind = if name.contains("::") {
         SymbolKind::Method
     } else {
@@ -81,7 +81,7 @@ fn find_function_declarator(node: Node) -> Option<Node> {
     if node.kind() == "function_declarator" {
         return Some(node);
     }
-    // Traverse down
+    // Aşağı in.
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
         if let Some(found) = find_function_declarator(child) {
@@ -113,16 +113,16 @@ fn extract_class_struct(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
 
     let mut children = Vec::new();
     // ... (rest of logic) ...
-    // Extract fields/methods from body
+    // Gövdeden alan ve metotları çıkar.
     if let Some(body) = node.child_by_field_name("body") {
         let mut cursor = body.walk();
         for child in body.children(&mut cursor) {
             if child.kind() == "field_declaration" {
-                // Fields
+                // Alanlar
                 if let Some(field_name) = extract_field_name(child, source) {
                     children.push(ExtractedSymbol {
                         name: field_name,
-                        kind: SymbolKind::Constant, // Field
+                        kind: SymbolKind::Constant, // Alan
                         start_line: child.start_position().row + 1,
                         end_line: child.end_position().row + 1,
                         signature: node_text(child, source),
@@ -130,9 +130,9 @@ fn extract_class_struct(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
                     });
                 }
             } else if child.kind() == "function_definition" || child.kind() == "declaration" {
-                // Methods defined inline
+                // Satır içi tanımlı metotlar
                 if let Some(method) = extract_function(child, source) {
-                    // It's a method inside a class
+                    // Sınıf içindeki metot
                     let mut m = method;
                     m.kind = SymbolKind::Method;
                     children.push(m);
@@ -152,14 +152,14 @@ fn extract_class_struct(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
 }
 
 fn extract_field_name(node: Node, source: &[u8]) -> Option<String> {
-    // int x; -> declarator is x
-    // simple field extraction attempt
+    // int x; için declarator x olur.
+    // Basit alan çıkarma denemesi
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
         if child.kind() == "field_identifier" {
             return Some(node_text(child, source));
         }
-        // Recurse for complex declarators
+        // Karmaşık declarator için özyinele.
         if child.kind().contains("declarator") {
             return Some(node_text(child, source));
         }
@@ -172,7 +172,7 @@ fn extract_typedef(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     // using Bar = Foo;
     let name_node = node
         .child_by_field_name("declarator")
-        .or_else(|| node.child_by_field_name("name"))?; // for using declaration
+        .or_else(|| node.child_by_field_name("name"))?; // using bildirimi için
 
     let name = node_text(name_node, source);
 

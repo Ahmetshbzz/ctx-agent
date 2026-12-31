@@ -3,7 +3,7 @@ use crate::db::Database;
 use anyhow::Result;
 use colored::*;
 
-/// Execute blast-radius analysis and display results
+/// Etki alanı analizini çalıştırır ve sonuçları yazdırır.
 pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
     let file_id = match db.get_file_id(file_path)? {
         Some(id) => id,
@@ -14,7 +14,7 @@ pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
         }
     };
 
-    // Direct dependencies
+    // Doğrudan bağımlılıklar
     let deps = db.get_dependencies_of(file_id)?.into_iter().fold(
         Vec::<(Option<i64>, String)>::new(),
         |mut acc: Vec<(Option<i64>, String)>, item| {
@@ -51,7 +51,7 @@ pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
         file_path.white().bold()
     );
 
-    // Show what this file depends on
+    // Bu dosyanın bağlı olduğu hedefler
     if !deps.is_empty() {
         println!(
             "  {} {} dependencies (this file imports):",
@@ -64,7 +64,7 @@ pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
         println!();
     }
 
-    // Show direct dependents
+    // Doğrudan bağımlılar
     if !dependents.is_empty() {
         println!(
             "  {} {} direct dependents (files that import this):",
@@ -96,7 +96,7 @@ pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
         println!();
     }
 
-    // Show transitive blast radius
+    // Geçişli etki alanı
     let radius = graph::blast_radius(db, file_id)?;
     if !radius.is_empty() {
         let max_depth = radius.iter().map(|r| r.2).max().unwrap_or(0);
@@ -113,7 +113,7 @@ pub fn execute_blast_radius(db: &Database, file_path: &str) -> Result<()> {
         }
         println!();
 
-        // Risk assessment
+        // Risk değerlendirmesi
         let effective_radius = radius.len() + sibling_modules.len();
         let risk = if effective_radius > 20 {
             "CRITICAL".red().bold()

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::schema;
 
-/// Main database handle
+/// Ana veritabanı tutamacı
 pub struct Database {
     pub(crate) conn: Connection,
     pub(crate) project_root: PathBuf,
@@ -13,7 +13,7 @@ pub struct Database {
 }
 
 impl Database {
-    /// Open or create the project database in the global ctx store
+    /// Proje veritabanını genel ctx deposunda açar veya oluşturur.
     pub fn open(project_root: &Path) -> Result<Self> {
         Self::open_in(project_root, Self::default_storage_root()?)
     }
@@ -51,7 +51,7 @@ impl Database {
         Ok(db)
     }
 
-    /// Check if the database exists for the project
+    /// Proje için veritabanının var olup olmadığını kontrol eder.
     pub fn exists(project_root: &Path) -> bool {
         let Ok(global_root) = Self::default_storage_root() else {
             return false;

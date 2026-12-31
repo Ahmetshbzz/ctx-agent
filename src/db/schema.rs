@@ -1,7 +1,7 @@
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Run all schema migrations
+/// Tüm şema göçlerini çalıştırır.
 pub fn run_migrations(conn: &Connection) -> Result<()> {
     conn.execute_batch(
         "
@@ -75,7 +75,7 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
     ",
     )?;
 
-    // Keep only one decision row per commit hash before enabling uniqueness.
+    // Benzersiz indeks öncesi aynı commit için tek karar satırı bırak.
     conn.execute_batch(
         "
         DELETE FROM decisions
@@ -104,7 +104,7 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
         conn.execute_batch("DROP TABLE IF EXISTS search_index;")?;
     }
 
-    // FTS5 virtual table for full-text search
+    // Tam metin araması için FTS5 sanal tablosu
     conn.execute_batch(
         "
         CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(

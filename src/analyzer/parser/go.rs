@@ -2,7 +2,7 @@ use super::{node_text, ExtractedImport, ExtractedSymbol};
 use crate::db::models::SymbolKind;
 use tree_sitter::Node;
 
-/// Extract Go symbols and imports from a tree-sitter AST
+/// Tree-sitter ağacından Go sembol ve içe aktarmalarını çıkarır.
 pub fn extract_go(
     node: Node,
     source: &[u8],
@@ -72,7 +72,7 @@ pub fn extract_go(
 }
 
 // ===========================================================================
-// Function extraction
+// Fonksiyon çıkarma
 // ===========================================================================
 
 fn extract_go_function(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
@@ -95,7 +95,7 @@ fn extract_go_method(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     let name_node = node.child_by_field_name("name")?;
     let name = node_text(name_node, source);
 
-    // Get receiver type for signature
+    // İmza için alıcı tipini al.
     let receiver = node
         .child_by_field_name("receiver")
         .map(|r| node_text(r, source));
@@ -135,7 +135,7 @@ fn build_func_signature(node: Node, source: &[u8], receiver: Option<&str>) -> St
 }
 
 // ===========================================================================
-// Type declarations (struct, interface, type alias)
+// Tip bildirimleri (struct, interface, type alias)
 // ===========================================================================
 
 fn extract_go_type_decl(node: Node, source: &[u8], symbols: &mut Vec<ExtractedSymbol>) {
@@ -169,7 +169,7 @@ fn extract_type_spec(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
         _ => (SymbolKind::TypeAlias, vec![]),
     };
 
-    // For structs, also look for methods defined elsewhere
+    // Struct için başka yerde tanımlı metotlara bakılmaz; metotlar ayrı düğümdür.
     // (tree-sitter can't link them here, but we add fields as children)
 
     let signature = match kind {
@@ -206,7 +206,7 @@ fn extract_struct_fields(node: Node, source: &[u8]) -> Vec<ExtractedSymbol> {
             let mut inner_cursor = child.walk();
             for field in child.children(&mut inner_cursor) {
                 if field.kind() == "field_declaration" {
-                    // Get field name(s)
+                    // Alan adlarını al.
                     if let Some(name_node) = field.child_by_field_name("name") {
                         let name = node_text(name_node, source);
                         let type_str = field
@@ -216,7 +216,7 @@ fn extract_struct_fields(node: Node, source: &[u8]) -> Vec<ExtractedSymbol> {
 
                         fields.push(ExtractedSymbol {
                             name: name.clone(),
-                            kind: SymbolKind::Constant, // Using constant for fields
+                            kind: SymbolKind::Constant, // Alanlar sabit olarak tutulur
                             start_line: field.start_position().row + 1,
                             end_line: field.end_position().row + 1,
                             signature: format!("{} {}", name, type_str),
@@ -236,7 +236,7 @@ fn extract_interface_methods(node: Node, source: &[u8]) -> Vec<ExtractedSymbol> 
     let mut cursor = node.walk();
 
     for child in node.children(&mut cursor) {
-        // Interface methods are method_spec nodes
+        // Arayüz metotları method_spec düğümüdür.
         if child.kind() == "method_spec" || child.kind() == "method_elem" {
             if let Some(name_node) = child.child_by_field_name("name") {
                 let name = node_text(name_node, source);
@@ -258,7 +258,7 @@ fn extract_interface_methods(node: Node, source: &[u8]) -> Vec<ExtractedSymbol> 
 }
 
 // ===========================================================================
-// Constants and variables
+// Sabitler ve değişkenler
 // ===========================================================================
 
 fn extract_go_const(node: Node, source: &[u8], symbols: &mut Vec<ExtractedSymbol>) {
@@ -324,7 +324,7 @@ fn extract_go_var(node: Node, source: &[u8], symbols: &mut Vec<ExtractedSymbol>)
 }
 
 // ===========================================================================
-// Imports
+// İçe aktarmalar
 // ===========================================================================
 
 fn extract_go_imports(node: Node, source: &[u8], imports: &mut Vec<ExtractedImport>) {
@@ -355,20 +355,20 @@ fn extract_go_imports(node: Node, source: &[u8], imports: &mut Vec<ExtractedImpo
 fn extract_import_spec(node: Node, source: &[u8]) -> Option<ExtractedImport> {
     let path_node = node.child_by_field_name("path")?;
     let raw_path = node_text(path_node, source);
-    // Strip quotes from import path
+    // İçe aktarma yolundaki tırnakları kaldır.
     let path = raw_path.trim_matches('"').to_string();
 
-    // Check for alias
+    // Takma adı kontrol et.
     let alias = node
         .child_by_field_name("name")
         .map(|n| node_text(n, source));
 
     let names = match alias {
-        Some(a) if a == "." => vec!["*".to_string()], // dot import
-        Some(a) if a == "_" => vec!["_".to_string()], // blank import
+        Some(a) if a == "." => vec!["*".to_string()], // nokta import
+        Some(a) if a == "_" => vec!["_".to_string()], // boş import
         Some(a) => vec![a],
         None => {
-            // Use the last segment of the path as the default name
+            // Yolun son parçasını varsayılan ad olarak kullan.
             let default_name = path.rsplit('/').next().unwrap_or(&path).to_string();
             vec![default_name]
         }

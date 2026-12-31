@@ -4,7 +4,7 @@ use super::{node_text, ExtractedImport, ExtractedSymbol};
 use crate::db::models::SymbolKind;
 
 // ===========================================================================
-// Python extractor
+// Python çıkarıcı
 // ===========================================================================
 
 pub fn extract_python(
@@ -17,7 +17,7 @@ pub fn extract_python(
     for child in node.children(&mut cursor) {
         match child.kind() {
             "decorated_definition" => {
-                // Handle decorated functions/classes
+                // Dekoratörlü fonksiyon ve sınıfları işle.
                 extract_decorated(child, source, symbols, imports);
             }
             "function_definition" => {
@@ -35,8 +35,7 @@ pub fn extract_python(
                     imports.push(imp);
                 }
             }
-            // Module-level assignments capture constants/configs such as
-            // TOOL_SCHEMAS = [...] or MAX_RETRIES = 3 that agents query for.
+            // Modül düzeyindeki sabitler ajan sorguları için yakalanır.
             "expression_statement" => {
                 if let Some(sym) = extract_python_module_constant(child, source) {
                     symbols.push(sym);
@@ -47,11 +46,10 @@ pub fn extract_python(
     }
 }
 
-/// Extract a module-level constant from an expression-statement assignment.
+/// İfade atamasından modül düzeyi sabit çıkarır.
 ///
-/// Only ALL_CAPS-style names (optionally with digits/underscores, must contain
-/// at least one letter) are treated as constants; lowercase assignments like
-/// plain logger/result bindings are ignored to keep the index noise-free.
+/// Yalnızca ALL_CAPS adlar sabit sayılır; küçük harfli logger/result bağları
+/// gürültü olmasın diye yok sayılır.
 fn extract_python_module_constant(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     let mut cursor = node.walk();
     let assignment = node
@@ -94,9 +92,8 @@ fn extract_python_module_constant(node: Node, source: &[u8]) -> Option<Extracted
     })
 }
 
-/// Render a compact one-line preview of an assignment value for signatures.
-/// Collections are summarized by their opening token + element count so the
-/// signature stays small even for multi-thousand-line literals.
+/// İmza için atama değerinin tek satırlık özetini üretir.
+/// Koleksiyonlar açılış imi ve eleman sayısıyla kısaltılır.
 fn value_preview(source: &[u8], node: &Node) -> String {
     const MAX_LEN: usize = 60;
     match node.kind() {
@@ -122,7 +119,7 @@ fn value_preview(source: &[u8], node: &Node) -> String {
     }
 }
 
-/// Handle decorated definitions (e.g. @property, @staticmethod, @app.route)
+/// Dekoratörlü tanımları işler (@property, @staticmethod, @app.route).
 fn extract_decorated(
     node: Node,
     source: &[u8],
@@ -140,7 +137,7 @@ fn extract_decorated(
             }
             "function_definition" => {
                 if let Some(mut sym) = extract_python_function(child, source) {
-                    // Prepend decorators to signature
+                    // Dekoratörleri imzanın başına ekle.
                     if !decorators.is_empty() {
                         let dec_str = decorators
                             .iter()
@@ -149,7 +146,7 @@ fn extract_decorated(
                             .join(" ");
                         sym.signature = format!("{} {}", dec_str, sym.signature);
                     }
-                    // Use full decorated range
+                    // Dekoratörlü aralığın tamamını kullan.
                     sym.start_line = node.start_position().row + 1;
                     symbols.push(sym);
                 }
@@ -181,7 +178,7 @@ fn extract_python_function(node: Node, source: &[u8]) -> Option<ExtractedSymbol>
         .map(|n| node_text(n, source))
         .unwrap_or_else(|| "()".to_string());
 
-    // Extract return type annotation if present
+    // Varsa dönüş tipi notunu çıkar.
     let ret = node
         .child_by_field_name("return_type")
         .map(|n| format!(" -> {}", node_text(n, source)))
@@ -201,7 +198,7 @@ fn extract_python_class(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     let name_node = node.child_by_field_name("name")?;
     let name = node_text(name_node, source);
 
-    // Extract superclasses
+    // Üst sınıfları çıkar.
     let superclass = node
         .child_by_field_name("superclasses")
         .map(|n| node_text(n, source))
@@ -221,7 +218,7 @@ fn extract_python_class(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
                     }
                 }
                 "decorated_definition" => {
-                    // Methods with decorators (@property, @staticmethod, etc.)
+                    // Dekoratörlü metotlar (@property, @staticmethod vb.).
                     let mut dec_cursor = child.walk();
                     for dec_child in child.children(&mut dec_cursor) {
                         if dec_child.kind() == "function_definition" {
@@ -294,7 +291,7 @@ fn extract_python_import(node: Node, source: &[u8]) -> Option<ExtractedImport> {
             });
         }
     } else {
-        // Regular import
+        // Düz import
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             if child.kind() == "dotted_name" {
@@ -308,7 +305,7 @@ fn extract_python_import(node: Node, source: &[u8]) -> Option<ExtractedImport> {
         }
     }
 
-    // Fallback: extract from text
+    // Yedek: metinden çıkar.
     if text.starts_with("import ") || text.starts_with("from ") {
         let parts: Vec<&str> = text.split_whitespace().collect();
         if parts.len() >= 2 {

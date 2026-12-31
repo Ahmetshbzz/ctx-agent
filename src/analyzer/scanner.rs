@@ -10,7 +10,7 @@ pub const MAX_PARSE_BYTES: u64 = 1_500_000;
 pub const MAX_READ_BYTES: u64 = 8_000_000;
 const BINARY_SNIFF_BYTES: usize = 8_192;
 
-/// Represents a discovered source file
+/// Taranmış kaynak dosya
 #[derive(Debug, Clone)]
 pub struct ScannedFile {
     pub relative_path: String,
@@ -23,7 +23,7 @@ pub struct ScannedFile {
     pub parse: bool,
 }
 
-/// Map file extension to language name
+/// Dosya uzantısını dil adına eşler.
 fn detect_language(ext: &str) -> Option<&'static str> {
     match ext {
         "ts" => Some("typescript"),
@@ -54,7 +54,7 @@ fn detect_language(ext: &str) -> Option<&'static str> {
     }
 }
 
-/// Languages we can parse with tree-sitter
+/// Tree-sitter ile ayrıştırılabilen diller
 pub fn is_parseable(language: &str) -> bool {
     matches!(
         language,
@@ -104,7 +104,7 @@ fn skip_dir_name(name: &str) -> bool {
     )
 }
 
-/// Scan a project directory and return all source files
+/// Proje dizinini tarar ve kaynak dosyaları döndürür.
 pub fn scan_project(root: &Path) -> Result<Vec<ScannedFile>> {
     let mut files = Vec::new();
 

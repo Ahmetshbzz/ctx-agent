@@ -58,7 +58,7 @@ pub fn extract_scripting(
             }
 
             // ── Bash ───────────────────────────────────────────────────
-            // function_definition handled above
+            // function_definition yukarıda işlendi.
             _ => {}
         }
     }
@@ -73,7 +73,7 @@ fn extract_php_class(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     let kind = match node.kind() {
         "class_declaration" => SymbolKind::Class,
         "interface_declaration" => SymbolKind::Interface,
-        "trait_declaration" => SymbolKind::Class, // Trait kind? Use Class for now
+        "trait_declaration" => SymbolKind::Class, // Trait şimdilik sınıf olarak tutulur
         _ => SymbolKind::Class,
     };
 
@@ -85,7 +85,7 @@ fn extract_php_class(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
         for child in body.children(&mut cursor) {
             if child.kind() == "method_declaration" {
                 if let Some(method) = extract_php_func(child, source) {
-                    // Reusing func extractor for methods roughly
+                    // Metotlar için fonksiyon çıkarıcı yeniden kullanılır.
                     let mut m = method;
                     m.kind = SymbolKind::Method;
                     children.push(m);

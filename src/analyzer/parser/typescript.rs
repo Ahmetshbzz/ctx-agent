@@ -4,7 +4,7 @@ use super::{node_text, ExtractedImport, ExtractedSymbol};
 use crate::db::models::SymbolKind;
 
 // ===========================================================================
-// TypeScript / JavaScript extractor
+// TypeScript / JavaScript çıkarıcı
 // ===========================================================================
 
 pub fn extract_ts_js(
@@ -65,7 +65,7 @@ pub fn extract_ts_js(
     }
 }
 
-/// Handle export statements — including default exports and re-exports
+/// Export ifadelerini işler; varsayılan ve yeniden dışa aktarımlar dahil.
 fn extract_ts_export(
     node: Node,
     source: &[u8],
@@ -107,7 +107,7 @@ fn extract_ts_export(
                 extract_ts_lexical(export_child, source, symbols, true);
                 has_declaration = true;
             }
-            // Default export: export default function() {} or export default class {}
+            // Varsayılan dışa aktarım: export default function veya class.
             "function" | "arrow_function" => {
                 symbols.push(ExtractedSymbol {
                     name: "default".to_string(),
@@ -123,11 +123,11 @@ fn extract_ts_export(
         }
     }
 
-    // Re-export: export { foo } from './bar'  or  export * from './bar'
+    // Yeniden dışa aktarım: export { foo } from './bar' veya export * from './bar'.
     if !has_declaration {
         let text = node_text(node, source);
         if text.contains(" from ") {
-            // Extract the source path
+            // Kaynak yolu çıkar.
             if let Some(source_node) = node
                 .children(&mut node.walk())
                 .find(|c| c.kind() == "string")
@@ -137,7 +137,7 @@ fn extract_ts_export(
                     .to_string();
                 let mut names = Vec::new();
 
-                // Extract re-exported names
+                // Yeniden dışa aktarılan adları çıkar.
                 let mut cursor2 = node.walk();
                 for child in node.children(&mut cursor2) {
                     if child.kind() == "export_clause" {
@@ -184,7 +184,7 @@ fn extract_ts_class(node: Node, source: &[u8]) -> Option<ExtractedSymbol> {
     let name_node = node.child_by_field_name("name")?;
     let name = node_text(name_node, source);
 
-    // Extract methods
+    // Metotları çıkar.
     let mut methods = Vec::new();
     if let Some(body) = node.child_by_field_name("body") {
         let mut cursor = body.walk();
@@ -309,7 +309,7 @@ fn extract_ts_import(node: Node, source: &[u8]) -> Option<ExtractedImport> {
                                 }
                             }
                         }
-                        // Namespace import: import * as foo from 'bar'
+                        // Ad alanı importu: import * as foo from 'bar'.
                         "namespace_import" => {
                             let mut ns_cursor = clause_child.walk();
                             for ns_child in clause_child.children(&mut ns_cursor) {

@@ -23,7 +23,7 @@ pub use rust_ext::extract_rust;
 pub use scripting::extract_scripting;
 pub use typescript::extract_ts_js;
 
-/// A symbol extracted from parsing a file
+/// Dosyadan çıkarılan sembol
 #[derive(Debug, Clone)]
 pub struct ExtractedSymbol {
     pub name: String,
@@ -34,7 +34,7 @@ pub struct ExtractedSymbol {
     pub children: Vec<ExtractedSymbol>,
 }
 
-/// An import/dependency extracted from a file
+/// Dosyadan çıkarılan içe aktarma
 #[derive(Debug, Clone)]
 pub struct ExtractedImport {
     pub path: String,
@@ -42,14 +42,14 @@ pub struct ExtractedImport {
     pub names: Vec<String>,
 }
 
-/// Parse result for a single file
+/// Tek dosyanın ayrıştırma sonucu
 #[derive(Debug)]
 pub struct ParseResult {
     pub symbols: Vec<ExtractedSymbol>,
     pub imports: Vec<ExtractedImport>,
 }
 
-/// Get tree-sitter language for a given language name
+/// Dil adına karşılık gelen tree-sitter dilini döndürür.
 fn get_language(lang: &str) -> Option<Language> {
     match lang {
         "typescript" => Some(tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()),
@@ -69,7 +69,7 @@ fn get_language(lang: &str) -> Option<Language> {
     }
 }
 
-/// Parse a source file and extract symbols + imports
+/// Kaynak dosyayı ayrıştırıp sembol ve içe aktarmaları çıkarır.
 pub fn parse_file(source: &str, language: &str) -> Result<ParseResult> {
     let ts_lang = match get_language(language) {
         Some(l) => l,
@@ -121,7 +121,7 @@ pub fn parse_file(source: &str, language: &str) -> Result<ParseResult> {
 }
 
 // ===========================================================================
-// Shared utilities
+// Ortak yardımcılar
 // ===========================================================================
 
 pub(crate) fn node_text(node: Node, source: &[u8]) -> String {
