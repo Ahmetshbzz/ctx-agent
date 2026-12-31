@@ -1,10 +1,16 @@
 use super::*;
 
-pub(super) fn cmd_query(root: &Path, term: &str, json_mode: bool) -> Result<()> {
+pub(super) fn cmd_query(
+    root: &Path,
+    term: &str,
+    limit: usize,
+    offset: usize,
+    json_mode: bool,
+) -> Result<()> {
     let db = ensure_initialized(root)?;
+    let results = db.search_page(term, limit, offset)?;
 
     if json_mode {
-        let results = db.search(term)?;
         let entries: Vec<_> = results
             .iter()
             .map(|hit| {
@@ -23,12 +29,14 @@ pub(super) fn cmd_query(root: &Path, term: &str, json_mode: bool) -> Result<()> 
                 "command": "query",
                 "term": term,
                 "count": entries.len(),
+                "limit": limit,
+                "offset": offset,
                 "results": entries,
             })
         );
     } else {
         println!();
-        ctx::query::execute_search(&db, term)?;
+        ctx::query::execute_search_hits(&results, term)?;
         println!();
     }
 

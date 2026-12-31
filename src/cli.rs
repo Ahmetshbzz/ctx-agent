@@ -1,12 +1,13 @@
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(
-    name = "ctx-agent",
+    name = "ctx",
     version,
-    about = "Agent Context Protocol — Structured codebase intelligence for AI agents",
-    long_about = "Live codebase intelligence for AI agents. Zero dependencies, local-first, offline-capable."
+    about = "Live codebase intelligence for AI coding agents",
+    long_about = "Index a repository once, then query symbols, dependencies, and blast radius from the CLI or MCP. Local-first, offline, no API key.",
+    after_help = "Examples:\n  ctx init\n  ctx query Database --limit 10\n  ctx blast-radius src/db/mod.rs\n  ctx doctor\n  ctx mcp\n  ctx setup cursor"
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -21,9 +22,18 @@ pub struct Cli {
     pub json: bool,
 }
 
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub enum SetupTarget {
+    Claude,
+    Cursor,
+    Codex,
+    Gemini,
+    Vscode,
+}
+
 #[derive(Subcommand)]
 pub enum Commands {
-    /// Initialize ctx-agent in the current project
+    /// Initialize ctx in the current project
     Init,
 
     /// Scan/re-scan the project
@@ -42,6 +52,14 @@ pub enum Commands {
     Query {
         /// Search term
         term: String,
+
+        /// Maximum results to return
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+
+        /// Skip this many ranked results
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
     },
 
     /// Search raw text in repository files (ripgrep-like, built-in)
@@ -84,4 +102,22 @@ pub enum Commands {
 
     /// Show background watcher health and last activity
     WatchStatus,
+
+    /// Check install, index, git, and MCP readiness
+    Doctor,
+
+    /// Print shell completions
+    Completions {
+        /// Shell to generate completions for
+        shell: clap_complete::Shell,
+    },
+
+    /// Print agent MCP configuration for a tool
+    Setup {
+        /// Agent or editor to configure
+        target: SetupTarget,
+    },
+
+    /// Run the built-in MCP server over stdio
+    Mcp,
 }

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 mod cli;
 mod commands;
+mod mcp;
 
 use cli::Cli;
 

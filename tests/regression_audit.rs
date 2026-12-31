@@ -155,6 +155,52 @@ fn blast_radius_missing_file_exits_nonzero() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn doctor_setup_and_query_limit_work() -> Result<()> {
+    let project = TempProject::new()?;
+    project.write("main.rs", "fn main() {}\nfn helper() {}\n")?;
+    let init = Command::new(env!("CARGO_BIN_EXE_ctx"))
+        .args(["--project", path_text(&project.root), "--json", "init"])
+        .env("CTX_AGENT_DATA_DIR", &project.store)
+        .env("CTX_AGENT_NO_WATCH", "1")
+        .output()?;
+    assert!(init.status.success());
+
+    let doctor = Command::new(env!("CARGO_BIN_EXE_ctx"))
+        .args(["--project", path_text(&project.root), "--json", "doctor"])
+        .env("CTX_AGENT_DATA_DIR", &project.store)
+        .env("CTX_AGENT_NO_WATCH", "1")
+        .output()?;
+    assert!(
+        doctor.status.success(),
+        "doctor failed: {}",
+        String::from_utf8_lossy(&doctor.stderr)
+    );
+
+    let query = Command::new(env!("CARGO_BIN_EXE_ctx"))
+        .args([
+            "--project",
+            path_text(&project.root),
+            "--json",
+            "query",
+            "main",
+            "--limit",
+            "1",
+        ])
+        .env("CTX_AGENT_DATA_DIR", &project.store)
+        .env("CTX_AGENT_NO_WATCH", "1")
+        .output()?;
+    let payload: serde_json::Value = serde_json::from_slice(&query.stdout)?;
+    assert_eq!(payload["count"], 1);
+
+    let setup = Command::new(env!("CARGO_BIN_EXE_ctx"))
+        .args(["setup", "cursor"])
+        .output()?;
+    let stdout = String::from_utf8_lossy(&setup.stdout);
+    assert!(stdout.contains("\"mcp\""));
+    Ok(())
+}
+
 fn path_text(path: &Path) -> &str {
     path.to_str().expect("fixture path must be UTF-8")
 }

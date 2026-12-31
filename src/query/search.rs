@@ -1,11 +1,15 @@
-use crate::db::Database;
+use crate::db::{Database, SearchHit};
 use anyhow::Result;
 use colored::*;
 
 /// Execute a search query and display results
 pub fn execute_search(db: &Database, query: &str) -> Result<()> {
     let results = db.search(query)?;
+    execute_search_hits(&results, query)
+}
 
+/// Hazır sonuç listesini yazdırır.
+pub fn execute_search_hits(results: &[SearchHit], query: &str) -> Result<()> {
     if results.is_empty() {
         println!("{}", "  No results found.".dimmed());
         return Ok(());
@@ -17,11 +21,8 @@ pub fn execute_search(db: &Database, query: &str) -> Result<()> {
         query.yellow()
     );
 
-    for hit in &results {
-        let path = &hit.path;
-        let kind = &hit.kind;
-        let signature = &hit.signature;
-        let icon = match kind.as_str() {
+    for hit in results {
+        let icon = match hit.kind.as_str() {
             "function" => "ƒ".cyan(),
             "method" => "ƒ".blue(),
             "class" => "C".magenta(),
@@ -36,8 +37,8 @@ pub fn execute_search(db: &Database, query: &str) -> Result<()> {
         println!(
             "  {} {} {}:{}",
             icon,
-            signature.white().bold(),
-            path.dimmed(),
+            hit.signature.white().bold(),
+            hit.path.dimmed(),
             hit.start_line
         );
     }
