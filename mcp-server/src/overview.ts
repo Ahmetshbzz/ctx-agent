@@ -132,14 +132,11 @@ export function buildProjectOverview(projectPath: string): ProjectOverview {
         combinedLower.includes("totp");
 
     const bullets = [
-        `1) Product purpose: ${purposeLine || "This repository is a production-oriented software platform with a modular architecture."}`,
-        `2) Primary users: ${hasPanel ? "admin and operations teams via the panel" : "internal operators"}${hasClient ? ", plus tenant/client end users" : ""}${hasBot ? ", with bot-based remote operation support" : ""}.`,
-        `3) Main modules: ${hasApps ? "multi-app workspace under \`apps/\`" : "monolithic project layout"}${hasCore ? " with a backend core service" : ""}${hasPanel ? ", admin panel" : ""}${hasClient ? ", and client frontend" : ""}.`,
-        `4) Backend responsibility: central API routing, service orchestration, and business logic${hasTenant ? " with tenant-aware isolation" : ""}.`,
-        "5) Critical runtime flow: request handling across auth, admin operations, and domain-specific endpoints via backend route registration.",
-        `6) Security posture: ${hasAuth ? "auth/session hardening with mechanisms like JWT/cookies/CSRF/TOTP and audit controls" : "access control and session management implemented in application services"}.`,
-        `7) Operational flow: ${hasDomain ? "domain, DNS, and SSL-related lifecycle management appears to be integrated into platform workflows" : "deployment and runtime operations are documented in project-specific integration docs"}.`,
-        `8) Realtime and integrations: ${hasWs ? "realtime event transport (WebSocket-style) is part of the platform architecture" : "realtime transport is not explicit in sampled docs"}${hasBot ? ", and bot integration is present for operational automation." : "."}`,
+        `1) Purpose: ${purposeLine || "No README summary was found; inspect ctx_status and ctx_map before editing."}`,
+        `2) Top-level modules: ${modules.length ? modules.join(", ") : "none detected"}.`,
+        `3) Layout: ${hasApps ? "workspace with an apps/ directory" : "single-project layout"}.`,
+        `4) Auth-related docs: ${hasAuth ? "mentioned in sampled files" : "not explicit in sampled docs"}.`,
+        `5) Realtime: ${hasWs ? "mentioned in sampled docs" : "not explicit in sampled docs"}.`,
     ];
 
     const note = [

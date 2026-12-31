@@ -1,278 +1,223 @@
-# ctx-agent
+# ctx
 
-> Kod tabanını AI agent'ların anlayacağı hale getiren küçük bir Rust CLI'si.
+Live codebase context for AI coding agents. Index a repository once, then ask
+which symbols exist, what a file imports, and what else breaks if you edit it.
 
-![Rust](https://img.shields.io/badge/rust-stable-orange)
-![SQLite](https://img.shields.io/badge/sqlite-FTS5-blue)
-![MCP](https://img.shields.io/badge/MCP-compatible-green)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
+[![Rust](https://img.shields.io/badge/rust-stable-orange)](https://www.rust-lang.org/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-stdio-green)](https://modelcontextprotocol.io/)
 
-Kısaca: agent'a "bu dosyayı değiştirirsem ne bozulur?" sorusunu kodu çalıştırmadan
-cevaplayabileceği bir hafıza veriyor.
+ctx is a local CLI and MCP server. It does not call an LLM, does not need an
+API key, and keeps the index in a SQLite file on your machine.
 
-## Neden yazdım
+## Why it exists
 
-AI agent'larla (Codex, Claude vs.) büyük repolarda çalışırken en çok vakit
-kaybettiren şey agent'ın dosya dosya gezip "acaba bu nereden çağrılıyor" diye
-aramasıydı. ctags tarzı araçlar sembol listesi veriyor ama agent'a dönük değiller;
-Sourcegraph gibi çözümler sunucu istiyor. İstediğim şey:
+Coding agents waste turns opening files to answer "where is this defined?"
+and "who imports this?". ctags lists symbols. ripgrep finds text. An LSP
+needs a language server per language. ctx stores a project-wide map that an
+agent can query in a few milliseconds.
 
-- kurcaladığım projeyi bir kere tarasın, SQLite'a yazsın,
-- agent MCP ile bağlanıp sembol/dependency/karar geçmişini sorgulasın,
-- internet olmadan, API key olmadan çalışsın.
+It is structural analysis, not a compiler and not a substitute for tests.
 
-ctx-agent bunu yapıyor. LLM yok, bulut yok, tek binary + SQLite.
-
-## Ne yapar, ne yapmaz
-
-Yapar:
-
-- Projeyi tarayıp dosya/sembol/import çıkarır (tree-sitter ile)
-- Dependency graph ve "blast radius" hesaplar
-- Git geçmişinden conventional commit'lere bakıp karar kaydı çıkarır
-- FTS5 ile sembol araması, kırılgan/büyük/ölü dosya uyarıları
-- MCP server üzerinden agent'a servis eder
-
-Yapmaz:
-
-- Kod yazmaz, cevap üretmez (LLM değil)
-- Derleme/lint doğruluğu garanti etmez (statik yapısal analiz)
-- Runtime davranışı izlemez
-- LSP değildir, go-to-definition işi görmez
-
-## Özellikler
-
-| Özellik | Açıklama |
-|---------|----------|
-| Codebase map | Dizin ağacı, dosya/satır sayıları, dosya başına semboller |
-| Sembol çıkarma | Fonksiyon, class, struct, interface, enum, constant — imzalarıyla |
-| Dependency graph | Import/export analizi, blast radius |
-| Karar takibi | Conventional commit'lerden otomatik karar çıkarma |
-| Full-text arama | FTS5, kısmi eşleşme |
-| Sağlık uyarıları | Kırılgan dosyalar, ölü kod, büyük dosyalar |
-| Bilgi notları | `ctx learn` ile mimari not/gotcha kaydetme |
-| File watcher | Değişiklikte canlı yeniden analiz |
-| MCP server | Agent'lar Model Context Protocol ile bağlanır |
-| JSON çıktı | `--json` ile makine okunabilir çıktı |
-
-## Dil desteği
-
-| Dil | Semboller | Importlar | Durum |
-|-----|-----------|-----------|-------|
-| Rust | fn, struct, enum, impl, mod | `use` | Tam |
-| TypeScript/JavaScript | function, class, interface, type, const | `import`/`export` | Tam |
-| Python | def, class, decorator, modül sabitleri (ALL_CAPS) | `import`/`from` | Tam |
-| Go | func, struct, interface, type | `import` | Tam |
-| C/C++, Java, C#, PHP, Ruby, Shell | Temel semboller | Temel | Kısmi |
-| Swift, Kotlin | Dosya takibi + satır sayısı | — | Planlanıyor |
-
-> Sembol çıkarılmayan dillerde bile dosya takibi, satır sayısı ve git geçmişi
-> analizi çalışıyor.
-
-## Kurulum
+## 60-second quickstart
 
 ```bash
-git clone https://github.com/Ahmetshbzz/ctx-agent.git && cd ctx-agent
+git clone https://github.com/Ahmetshbzz/ctx-agent.git
+cd ctx-agent
 cargo build --release
-# binary: target/release/ctx
-```
+install -m 0755 target/release/ctx ~/.local/bin/ctx
 
-İstersen PATH'e at:
-
-```bash
-ln -sf $(pwd)/target/release/ctx ~/.local/bin/ctx
-```
-
-## Kullanım
-
-```bash
-cd projenin-kök-dizini
+cd /path/to/your/project
 ctx init
+ctx query Database --limit 5
+ctx blast-radius src/db/core.rs
+ctx doctor
 ```
 
-İlk tarama birkaç saniye sürer, proje başına bir SQLite açılır:
-`~/.ctx-agent/projects/<project-hash>/ctx.db`
-
-Sonrası:
+Or install with the helper script:
 
 ```bash
-ctx status                          # proje özeti
-ctx map                             # dizin ağacı + sembol sayıları
-ctx query "parse"                   # sembol arama
-ctx grep "TODO"                     # ham metin arama (rg benzeri, gömülü)
-ctx blast-radius src/db/mod.rs      # etki analizi
-ctx decisions                       # git'ten çıkarılan kararlar
-ctx learn "Auth JWT RS256 kullanıyor"   # bilgi notu ekle
-ctx warnings                        # kırılgan/büyük/ölü dosyalar
-ctx watch                           # değişiklikte canlı analiz
-ctx status --json                   # agent için JSON
+curl -fsSL https://raw.githubusercontent.com/Ahmetshbzz/ctx-agent/main/scripts/install.sh | bash
 ```
 
-Sonraki taramalar incremental: sadece değişen dosyalar yeniden analiz edilir
-(`ctx scan`).
+The script downloads a release binary when one exists, otherwise it builds
+from source with Cargo.
 
-## MCP server (agent entegrasyonu)
+## What a session looks like
 
-`mcp-server/` altında TypeScript bir MCP server var:
+Output below is from this repository after `ctx init`:
+
+```
+$ ctx query Database --limit 5
+
+  5 results for "Database":
+
+  S struct Database src/db/core.rs:9
+  ƒ fn ensure_initialized(root: &Path) -> Result<Database> src/commands/mod.rs:81
+  ƒ impl Database :: fn exists(project_root: &Path) -> bool src/db/core.rs:48
+  ƒ impl Database :: fn resolve_dependencies(&self) -> Result<()> src/db/dependencies.rs:31
+  ƒ impl Database :: fn open(project_root: &Path) -> Result<Self> src/db/core.rs:17
+```
+
+```
+$ ctx blast-radius src/db/core.rs
+
+  Blast Radius: src/db/core.rs
+
+  ← 5 dependencies (this file imports):
+    ← anyhow::{bail, Context, Result}
+    ← rusqlite::{Connection, OptionalExtension}
+    ← std::path::{Path, PathBuf}
+    ← std::time::Duration
+    ← super::schema
+
+  → 8 direct dependents (files that import this):
+    → src/db/decisions.rs
+    → src/db/dependencies.rs
+    → src/db/files.rs
+    → src/db/knowledge.rs
+    → src/db/mod.rs
+    → src/db/search.rs
+    → src/db/stats.rs
+    → src/db/symbols.rs
+```
+
+`--json` is available on the query commands agents actually call.
+
+## Agent setup
+
+The binary speaks MCP on stdio. No Node.js process is required.
 
 ```bash
-cd mcp-server
-npm install
-npm run build
+ctx setup claude
+ctx setup cursor
+ctx setup codex
+ctx setup gemini
+ctx setup vscode
 ```
 
-MCP config'e ekle:
+Each command prints a config snippet that runs `ctx mcp`. Example:
 
 ```json
 {
   "mcpServers": {
     "ctx": {
-      "command": "node",
-      "args": ["/path/to/ctx-agent/mcp-server/dist/index.js"]
+      "command": "ctx",
+      "args": ["mcp"]
     }
   }
 }
 ```
 
-Araçlar: `ctx_init`, `ctx_status`, `ctx_map`, `ctx_scan`, `ctx_query`, `ctx_grep`,
-`ctx_blast_radius`, `ctx_decisions`, `ctx_learn`, `ctx_warnings`, `ctx_overview`,
-`ctx_guard`.
+Built-in tools: `ctx_init`, `ctx_status`, `ctx_scan`, `ctx_query`,
+`ctx_blast_radius`, `ctx_map`, `ctx_warnings`, `ctx_doctor`, `ctx_grep`.
 
-Bilinen davranışlar:
+`ctx_query` ranks exact symbol names first and returns `file` plus `line`.
+`ctx_blast_radius` is the check to run before an edit.
 
-- Proje initialize edilmemişse ilk MCP çağrısı otomatik `init` çalıştırır.
-- `ctx_status`, hiç bilgi notu yoksa ilk seferde bir overview notu oluşturur.
-- Agent komutları arka planda watch başlatır (kapatmak için
-  `CTX_AGENT_DISABLE_AUTO_WATCH=1`).
-- `ctx_query` sembol araması boş dönerse otomatik olarak metin aramasına düşer.
-- Paranoid mod varsayılan açık (`CTX_PARANOID=1`): auth/session/token/crypto
-  değişikliklerinde `ctx_guard` BLOCK/PASS raporlar.
-- Her MCP çağrısı `~/.ctx-agent/activity/<project-hash>.jsonl` günlüğüne yazılır.
+An optional TypeScript MCP server still lives in `mcp-server/` for older
+setups. Prefer `ctx mcp`.
 
-## Karar takibi
+## Commands
 
-Conventional commit kullanıyorsan `feat:`, `fix:`, `refactor:` ve
-`BREAKING CHANGE:` içeren commit'ler otomatik karar olarak kaydedilir:
+| Command | Purpose |
+| --- | --- |
+| `ctx init` | Create the index |
+| `ctx scan` | Re-index changed files |
+| `ctx status` | File, symbol, and language counts |
+| `ctx map` | Directory map |
+| `ctx query TERM` | Ranked symbol search |
+| `ctx grep PATTERN` | Built-in text search |
+| `ctx blast-radius PATH` | Dependents and risk |
+| `ctx warnings` | Large, fragile, or unused files |
+| `ctx decisions` | Decisions extracted from commits |
+| `ctx learn NOTE` | Store a project note |
+| `ctx doctor` | Check install and index health |
+| `ctx watch` | Re-index on file changes |
+| `ctx mcp` | MCP server over stdio |
 
-```
-$ ctx decisions
+Shell completions: `ctx completions bash` (also `zsh`, `fish`).
 
-  Decisions 3
+## Language support
 
-  2026-02-10 [commit] feat(auth): switch to JWT RS256 (a3b8d1)
-  2026-02-10 [commit] fix: FTS5 contentless table — use regular FTS5 (37fea0b)
-  2026-02-10 [commit] feat: add TypeScript MCP server (55247d9)
-```
+| Language | Symbols | Imports |
+| --- | --- | --- |
+| Rust, Go, Python, TypeScript, TSX, JavaScript | Yes | Yes, project files only |
+| C, C++, Java, C#, PHP, Ruby, Shell | Basic | Relative / local includes |
+| Swift, Kotlin | File tracking only | No |
+| Markdown, JSON, YAML, TOML | Tracked, not parsed | No |
 
-Commit mesajlarını düzgün yazarsan bedavaya mimari karar günlüğün olur.
+External packages and the standard library stay unresolved on purpose. A
+local `errors.go` is not treated as Go's `errors` package.
 
-## Sağlık uyarıları
+## Benchmarks
 
-| Uyarı | Kural | Anlamı |
-|-------|-------|--------|
-| Fragile file | `churn_score > 5.0` ve `dependents > 3` | Çok değişen + çok kullanılan dosya |
-| Large file | `line_count > 500` | Bölme adayı |
-| Dead code | commit yok ve kimse import etmiyor | Muhtemelen silinebilir |
+Measured with hyperfine on the machine described in
+[docs/benchmarks.md](docs/benchmarks.md). Cold `ctx init` after this release:
 
-```
-$ ctx warnings
+| Repo | Files | Init mean |
+| --- | ---: | ---: |
+| gin | 115 | 125.2 ms |
+| flask | 116 | 91.3 ms |
+| clap | 460 | 250.5 ms |
+| trpc | 1611 | 557.1 ms |
+| django | 3463 | 2116.8 ms |
 
-  Warnings 2
+Query latency stayed in the few-millisecond range. The useful change is
+ranking and import resolution, not a claim that search became free.
 
-  Fragile files (high churn + many dependents):
-    · src/db/mod.rs — 12 changes, 8 dependents (churn: 7.2)
+## Compared with nearby tools
 
-  Large files (>500 lines):
-    · src/analyzer/parser.rs — 618 lines (rust)
-```
+| Tool | What it is good at | What ctx adds |
+| --- | --- | --- |
+| ripgrep | Fast text search | Symbol kinds, signatures, import graph |
+| ctags / tree-sitter CLI | Symbol lists | Persistent index, blast radius, MCP |
+| Language server | Precise go-to-definition | One index across languages, no editor session |
+| Sourcegraph | Hosted code search | Local, offline, no server to run |
 
-## CLI referansı
+Use an LSP when you need type-accurate navigation. Use ctx when an agent
+needs a cheap project map before it edits.
 
-```
-Usage: ctx [OPTIONS] <COMMAND>
+## Install options
 
-Commands:
-  init          Initialize ctx-agent in the current project
-  scan          Scan/re-scan the project (incremental)
-  map           Display codebase map with structure and stats
-  status        Show project status dashboard
-  health        Machine-readable index health
-  query         Search symbols and files (FTS5)
-  grep          Raw text search (built-in, rg-like)
-  blast-radius  Blast radius of changing a file
-  decisions     Recorded decisions
-  learn         Add a knowledge note
-  warnings      Warnings (fragile files, dead code, large files)
-  watch         Watch for changes and re-analyze
-  ensure-watch  Init + background watch
-  watch-status  Background watcher health
+```bash
+# From a clone
+cargo build --release
 
-Options:
-  -p, --project <PROJECT>  Project root (default: cwd)
-      --json               JSON output
-  -h, --help               Help
-  -V, --version            Version
-```
+# From Git
+cargo install --git https://github.com/Ahmetshbzz/ctx-agent.git --locked
 
-## Mimari
-
-```
-ctx-agent/
-├── src/
-│   ├── main.rs              # entry point
-│   ├── cli.rs               # komut tanımları
-│   ├── commands/            # komut implementasyonları
-│   ├── db/
-│   │   ├── mod.rs           # DB core (open/exists)
-│   │   ├── dependencies.rs  # dependency persistence + çözümleme
-│   │   ├── search.rs        # FTS5 index + sorgu
-│   │   ├── decisions.rs     # karar işlemleri
-│   │   ├── knowledge.rs     # bilgi notları
-│   │   ├── stats.rs         # sağlık + aggregate istatistik
-│   │   ├── models.rs        # veri modelleri
-│   │   └── schema.rs        # şema migrasyonları
-│   ├── analyzer/
-│   │   ├── mod.rs           # orkestratör
-│   │   ├── scanner.rs       # dosya keşfi + .gitignore
-│   │   ├── parser/          # dil başına tree-sitter extractor'lar
-│   │   └── graph.rs         # dependency graph + blast radius
-│   ├── git/history.rs       # commit analizi + churn skoru
-│   ├── query/               # arama + blast radius görünümü
-│   └── watcher/             # dosya izleyici
-└── mcp-server/              # TypeScript MCP server
+# Helper script
+./scripts/install.sh
 ```
 
-## Nasıl çalışıyor
+A Homebrew formula is in `Formula/ctx.rb`. The checked-in `sha256` is a
+placeholder until a `v0.2.0` tarball is published; `brew install --HEAD`
+builds from `main`.
 
-1. **Scan** — `.gitignore`'a uyarak dizini gezer, dil tespiti ve dosya hash'i çıkarır
-2. **Parse** — tree-sitter ile desteklenen dillerden sembol/import çıkarır
-3. **Store** — Her şey proje başına bir SQLite dosyasına (WAL mode)
-4. **Index** — Semboller FTS5 virtual table'a yazılır, arama anında
-5. **Analyze** — Git geçmişinden churn skoru ve karar çıkarımı
-6. **Serve** — CLI ya da MCP üzerinden agent'a sunulur
+Prebuilt binaries belong on GitHub Releases as `ctx-<target>`. Until a
+release exists, build from source.
 
-## Tasarım prensipleri
+## Data location
 
-- Local-first: veri makinende kalır
-- Offline: internet, API key, hesap yok
-- Incremental: hash bazlı, sadece değişen dosya yeniden analiz edilir
-- Tek binary: runtime bağımlılığı yok
-- Agent-native: MCP birinci sınıf vatandaş
-- `--json` her yerde
+Each project gets its own SQLite file under `~/.ctx-agent/projects/`.
+Override with `CTX_AGENT_DATA_DIR`. Disable auto-watch with
+`CTX_AGENT_NO_WATCH=1`.
 
-## Gerçek proje validasyonu
+## Limits
 
-Production polyglot bir monorepo'da (TypeScript + Go + Swift, 483 dosya,
-77k satır) MCP üzerinden test edildi; detaylar:
+- No type checker and no runtime tracing.
+- Blast radius follows resolved imports. Dynamic imports and runtime
+  reflection are invisible.
+- Git history analysis reads at most 1,000 commits.
+- `ctx map --json` truncates very large trees.
 
-- [docs/REAL_WORLD_MCP_VALIDATION.md](docs/REAL_WORLD_MCP_VALIDATION.md)
-- [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)
+## Contributing
 
-## Katkı
-
-[CONTRIBUTING.md](CONTRIBUTING.md)'ye bak. Güvenlik bulguları için
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports:
 [SECURITY.md](SECURITY.md).
 
-## Lisans
+## License
 
-MIT
+Apache License 2.0. Copyright 2026 Ahmet Şahbazoğlu. See [LICENSE](LICENSE)
+and [NOTICE](NOTICE).
