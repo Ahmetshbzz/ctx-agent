@@ -1,13 +1,19 @@
 [package]
 name = "ctx"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Universal AI Agent Context Protocol — live codebase intelligence for AI agents"
-license = "MIT"
+description = "Live codebase intelligence for AI coding agents"
+license = "Apache-2.0"
+rust-version = "1.83"
+readme = "README.md"
+repository = "https://github.com/Ahmetshbzz/ctx-agent"
+keywords = ["mcp", "cli", "code-intelligence", "ai-agents"]
+categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
 # CLI
 clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
 
 # Database (bundled includes FTS5 support)
 rusqlite = { version = "0.31", features = ["bundled"] }
@@ -44,10 +50,14 @@ colored = "2"
 
 # Error handling
 anyhow = "1"
-blake3 = "1"
+blake3 = "1.5"
 regex = "1"
 grep-searcher = "0.1"
 grep-regex = "0.1"
 
 # Time
 chrono = { version = "0.4", features = ["serde"] }
+
+# Parallel parse + Unix pipe handling
+rayon = "1"
+libc = "0.2"
