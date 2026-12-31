@@ -36,7 +36,8 @@ export function runCtxArgv(args: string[], projectPath: string, skipAutoInit = f
     }
 
     try {
-        const output = execFileSync(CTX_BIN, ["-p", projectPath, ...args], {
+        const jsonArgs = args.includes("--json") ? args : [...args, "--json"];
+        const output = execFileSync(CTX_BIN, ["-p", projectPath, ...jsonArgs], {
             encoding: "utf-8",
             timeout: 30_000,
             env: { ...process.env, NO_COLOR: "1" },

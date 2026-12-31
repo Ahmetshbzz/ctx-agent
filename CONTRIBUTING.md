@@ -1,46 +1,35 @@
-# Katkı
+# Contributing
 
-Önce issue aç, neyi değiştirmek istediğini konuşalım. Büyük değişikliklerde bu
-özellikle önemli — boşa emek harcamayalım.
+Open an issue before a large change so the direction is clear.
 
-## Geliştirme ortamı
+## Setup
 
-Gerekenler:
-
-- Rust (stable)
-- Node.js 18+ (sadece MCP server için)
+- Rust stable
+- Node.js 18+ only if you change the optional TypeScript MCP server
 
 ```bash
 cargo build
-cd mcp-server && npm install && npm run build
-```
-
-## Dal ve commit düzeni
-
-- `main`'den feature dalı aç.
-- Commit'leri küçük ve odaklı tut.
-- Commit mesajında ne yaptığın ve neden yaptığın belli olsun; Conventional
-  Commits (`feat:`, `fix:` vs.) kullanırsan `ctx decisions` bunları karar olarak
-  da topluyor, güzel oluyor.
-
-## PR açmadan önce
-
-```bash
-cargo test
+cargo test --all-targets
 cargo clippy --all-targets -- -D warnings
-cd mcp-server && npm run build
+cargo fmt --all -- --check
 ```
 
-Davranış değiştiriyorsan ilgili dokümanı da güncelle (README veya docs/).
+The recommended agent interface is the built-in server: `ctx mcp`.
 
-## Genel prensipler
+## Branches and commits
 
-- Değişiklik minimal ve hedefli olsun.
-- Agent'a dönen çıktılar deterministik kalsın (`--json` kırılmasın).
-- CLI/MCP'de geriye dönük kırılma yapacaksan PR açıklamasında belirt.
-- Secret, token, credential hiçbir şekilde repoya girmesin.
+- Branch from `main`.
+- Keep commits small.
+- Use Conventional Commits. `ctx decisions` records `feat`, `fix`, and
+  `refactor` subjects.
 
-## Issue açarken
+## Before a pull request
 
-Bug bildiriminde şunlar olsun: ne yaptın, ne bekliyordun, ne oldu, ortam bilgisi
-(OS, Rust versiyonu, `ctx --version`).
+- Add a regression test for every bug fix.
+- Keep `--json` output stable, or document the break.
+- Do not commit secrets, tokens, or personal machine paths.
+
+## Bug reports
+
+Include what you ran, what you expected, what happened, OS, Rust version,
+and `ctx --version`.

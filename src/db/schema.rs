@@ -93,6 +93,17 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
     ",
     )?;
 
+    // Eski FTS şemasında start_line yoksa tabloyu yeniden kur.
+    let table_exists = conn
+        .prepare("SELECT name FROM search_index LIMIT 0")
+        .is_ok();
+    let has_start_line = conn
+        .prepare("SELECT start_line FROM search_index LIMIT 0")
+        .is_ok();
+    if table_exists && !has_start_line {
+        conn.execute_batch("DROP TABLE IF EXISTS search_index;")?;
+    }
+
     // FTS5 virtual table for full-text search
     conn.execute_batch(
         "
@@ -101,6 +112,7 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
             path,
             kind,
             signature,
+            start_line UNINDEXED,
             tokenize='porter unicode61'
         );
     ",

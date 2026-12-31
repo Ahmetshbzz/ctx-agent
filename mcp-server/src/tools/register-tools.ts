@@ -96,7 +96,14 @@ export function registerTools(server: McpServer): void {
         },
         async ({ project_path, query }) => {
             const { output } = runCtxArgv(["query", query], project_path);
-            if (!output.includes("No results found.")) {
+            let empty = output.includes("No results found.");
+            try {
+                const parsed = JSON.parse(output) as { count?: number };
+                empty = (parsed.count ?? 0) === 0;
+            } catch {
+                // JSON değilse eski metin denetimine düş.
+            }
+            if (!empty) {
                 const text = withRecentActivity(project_path, output, "ctx_query", `symbol query: ${query}`);
                 return { content: [{ type: "text" as const, text }] };
             }

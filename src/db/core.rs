@@ -36,12 +36,20 @@ impl Database {
 
         schema::run_migrations(&conn)?;
         Self::bind_project_root(&conn, &project_root)?;
-
-        Ok(Self {
+        let db = Self {
             conn,
             project_root,
             ctx_dir,
-        })
+        };
+        // Şema yükseltmesi FTS tablosunu boşalttıysa sembollerden yeniden kur.
+        let indexed: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM search_index", [], |row| row.get(0))
+            .unwrap_or(0);
+        if indexed == 0 && db.count_symbols()? > 0 {
+            db.rebuild_search_index()?;
+        }
+        Ok(db)
     }
 
     /// Check if the database exists for the project

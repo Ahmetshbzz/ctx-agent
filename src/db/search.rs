@@ -16,8 +16,8 @@ impl Database {
     pub fn rebuild_search_index(&self) -> Result<()> {
         self.conn.execute("DELETE FROM search_index", [])?;
         self.conn.execute(
-            "INSERT INTO search_index(name, path, kind, signature)
-             SELECT s.name, f.path, s.kind, s.signature
+            "INSERT INTO search_index(name, path, kind, signature, start_line)
+             SELECT s.name, f.path, s.kind, s.signature, s.start_line
              FROM symbols s JOIN files f ON f.id = s.file_id",
             [],
         )?;
@@ -34,7 +34,7 @@ impl Database {
         };
 
         let mut stmt = self.conn.prepare(
-            "SELECT name, path, kind, signature, bm25(search_index) AS rank
+            "SELECT name, path, kind, signature, start_line, bm25(search_index) AS rank
              FROM search_index
              WHERE search_index MATCH ?1
              LIMIT 400",
@@ -45,15 +45,15 @@ impl Database {
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
-                row.get::<_, f64>(4)?,
+                row.get::<_, i64>(4).unwrap_or(0),
+                row.get::<_, f64>(5)?,
             ))
         })?;
 
         let exact = query.trim();
         let mut hits = Vec::new();
         for row in rows {
-            let (name, path, kind, signature, rank) = row?;
-            let start_line = self.symbol_start_line(&path, &name, &signature)?;
+            let (name, path, kind, signature, start_line, rank) = row?;
             hits.push((
                 rank_key(exact, &name, &path, &kind, rank),
                 SearchHit {
@@ -80,19 +80,6 @@ impl Database {
             .take(limit.clamp(1, 200))
             .map(|(_, hit)| hit)
             .collect())
-    }
-
-    fn symbol_start_line(&self, path: &str, name: &str, signature: &str) -> Result<i64> {
-        let mut stmt = self.conn.prepare(
-            "SELECT s.start_line FROM symbols s
-             JOIN files f ON f.id = s.file_id
-             WHERE f.path = ?1 AND s.name = ?2 AND s.signature = ?3
-             LIMIT 1",
-        )?;
-        let line = stmt
-            .query_row(rusqlite::params![path, name, signature], |row| row.get(0))
-            .unwrap_or(0);
-        Ok(line)
     }
 }
 
