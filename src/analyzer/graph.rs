@@ -3,8 +3,7 @@ use std::collections::{HashSet, VecDeque};
 use crate::db::Database;
 use anyhow::Result;
 
-/// Compute the blast radius of a file: all files that would be affected
-/// if this file changes (transitive dependents)
+/// Bir dosya değişince etkilenecek geçişli bağımlıları hesaplar.
 pub fn blast_radius(db: &Database, file_id: i64) -> Result<Vec<(i64, String, usize)>> {
     let mut visited = HashSet::new();
     let mut queue = VecDeque::new();
@@ -35,30 +34,7 @@ pub fn blast_radius(db: &Database, file_id: i64) -> Result<Vec<(i64, String, usi
         }
     }
 
-    // Sort by depth (closest first)
+    // Yakın bağımlılar önce gelsin.
     result.sort_by_key(|r| r.2);
     Ok(result)
-}
-
-/// Build a map visualization of the dependency tree
-pub fn dependency_tree_display(db: &Database, file_id: i64) -> Result<Vec<String>> {
-    let mut lines = Vec::new();
-    let dependents = db.get_dependents(file_id)?;
-    let deps = db.get_dependencies_of(file_id)?;
-
-    if !deps.is_empty() {
-        lines.push("  ← depends on:".to_string());
-        for (_, path) in &deps {
-            lines.push(format!("    ← {}", path));
-        }
-    }
-
-    if !dependents.is_empty() {
-        lines.push("  → depended on by:".to_string());
-        for (_, path) in &dependents {
-            lines.push(format!("    → {}", path));
-        }
-    }
-
-    Ok(lines)
 }

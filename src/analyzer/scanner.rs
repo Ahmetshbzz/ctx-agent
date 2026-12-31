@@ -1,6 +1,5 @@
 use anyhow::Result;
 use ignore::WalkBuilder;
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::paths::normalize_relative;
@@ -197,15 +196,4 @@ pub fn scan_project(root: &Path) -> Result<Vec<ScannedFile>> {
 
     files.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
     Ok(files)
-}
-
-/// Get project stats summary
-pub fn project_stats(files: &[ScannedFile]) -> HashMap<String, (usize, usize)> {
-    let mut stats: HashMap<String, (usize, usize)> = HashMap::new();
-    for f in files {
-        let entry = stats.entry(f.language.clone()).or_insert((0, 0));
-        entry.0 += 1;
-        entry.1 += f.line_count;
-    }
-    stats
 }

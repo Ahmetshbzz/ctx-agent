@@ -45,7 +45,7 @@ impl Database {
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
-                row.get::<_, i64>(4).unwrap_or(0),
+                row.get::<_, i64>(4)?,
                 row.get::<_, f64>(5)?,
             ))
         })?;
