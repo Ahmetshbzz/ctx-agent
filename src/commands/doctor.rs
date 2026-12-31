@@ -28,7 +28,7 @@ pub(super) fn cmd_doctor(root: &Path, json_mode: bool) -> Result<()> {
     if initialized {
         match Database::open(root) {
             Ok(db) => {
-                let files = db.count_files().unwrap_or(0);
+                let files = db.count_files()?;
                 let generation = db
                     .get_meta("index_generation")
                     .ok()

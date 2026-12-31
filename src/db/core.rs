@@ -44,8 +44,7 @@ impl Database {
         // Şema yükseltmesi FTS tablosunu boşalttıysa sembollerden yeniden kur.
         let indexed: i64 = db
             .conn
-            .query_row("SELECT COUNT(*) FROM search_index", [], |row| row.get(0))
-            .unwrap_or(0);
+            .query_row("SELECT COUNT(*) FROM search_index", [], |row| row.get(0))?;
         if indexed == 0 && db.count_symbols()? > 0 {
             db.rebuild_search_index()?;
         }
