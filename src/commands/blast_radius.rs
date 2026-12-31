@@ -2,19 +2,15 @@ use super::*;
 
 pub(super) fn cmd_blast_radius(root: &Path, path: &str, json_mode: bool) -> Result<()> {
     let db = ensure_initialized(root)?;
+    let path = ctx::paths::relativize_input(root, path);
 
     if json_mode {
-        let file_id = match db.get_file_id(path)? {
+        let file_id = match db.get_file_id(&path)? {
             Some(id) => id,
             None => {
-                println!(
-                    "{}",
-                    json!({
-                        "command": "blast-radius",
-                        "error": format!("File not found: {}", path),
-                    })
+                anyhow::bail!(
+                    "File not found in the index: {path}. Run `ctx scan` if the file is new, or pass a path relative to the project root."
                 );
-                return Ok(());
             }
         };
 
@@ -70,7 +66,7 @@ pub(super) fn cmd_blast_radius(root: &Path, path: &str, json_mode: bool) -> Resu
             })
         );
     } else {
-        ctx::query::execute_blast_radius(&db, path)?;
+        ctx::query::execute_blast_radius(&db, &path)?;
         println!();
     }
 

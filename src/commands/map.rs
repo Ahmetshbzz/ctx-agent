@@ -158,7 +158,8 @@ pub(super) fn cmd_map(root: &Path, json_mode: bool) -> Result<()> {
         let lang_stats = db.language_stats()?;
         println!("\n  {}", "Languages:".white().bold());
         for (lang, count, lines) in &lang_stats {
-            let bar_len = (*lines as f64 / lang_stats[0].2 as f64 * 20.0) as usize;
+            let max_lines = lang_stats[0].2.max(1) as f64;
+            let bar_len = (*lines as f64 / max_lines * 20.0) as usize;
             let bar = "█".repeat(bar_len);
             println!(
                 "  {:>12}  {} {} files, {} lines",

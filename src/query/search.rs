@@ -17,7 +17,10 @@ pub fn execute_search(db: &Database, query: &str) -> Result<()> {
         query.yellow()
     );
 
-    for (_name, path, kind, signature) in &results {
+    for hit in &results {
+        let path = &hit.path;
+        let kind = &hit.kind;
+        let signature = &hit.signature;
         let icon = match kind.as_str() {
             "function" => "ƒ".cyan(),
             "method" => "ƒ".blue(),
@@ -30,7 +33,13 @@ pub fn execute_search(db: &Database, query: &str) -> Result<()> {
             "module" => "M".blue(),
             _ => "?".dimmed(),
         };
-        println!("  {} {} {}", icon, signature.white().bold(), path.dimmed());
+        println!(
+            "  {} {} {}:{}",
+            icon,
+            signature.white().bold(),
+            path.dimmed(),
+            hit.start_line
+        );
     }
 
     Ok(())

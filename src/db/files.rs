@@ -47,6 +47,39 @@ impl Database {
         }
     }
 
+    /// Dosya kimliğinden göreli yolu döndürür.
+    pub fn get_file_path(&self, file_id: i64) -> Result<Option<String>> {
+        let mut stmt = self.conn.prepare("SELECT path FROM files WHERE id = ?1")?;
+        let result = stmt.query_row([file_id], |row| row.get(0));
+        match result {
+            Ok(path) => Ok(Some(path)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(err) => Err(err.into()),
+        }
+    }
+
+    /// Aynı dizindeki diğer Go dosyaları.
+    pub fn same_dir_go_files(&self, path: &str) -> Result<Vec<(i64, String)>> {
+        let dir = std::path::Path::new(path)
+            .parent()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default();
+        let files = self.get_all_files()?;
+        Ok(files
+            .into_iter()
+            .filter(|file| {
+                file.path != path
+                    && file.language == "go"
+                    && std::path::Path::new(&file.path)
+                        .parent()
+                        .map(|p| p.to_string_lossy().replace('\\', "/"))
+                        .unwrap_or_default()
+                        == dir
+            })
+            .map(|file| (file.id, file.path))
+            .collect())
+    }
+
     /// Get file ID by path
     pub fn get_file_id(&self, path: &str) -> Result<Option<i64>> {
         let mut stmt = self.conn.prepare("SELECT id FROM files WHERE path = ?1")?;
@@ -80,7 +113,9 @@ impl Database {
     /// Remove files not in the given list (for detecting deleted files)
     pub fn remove_files_not_in(&self, paths: &[String]) -> Result<usize> {
         if paths.is_empty() {
-            return Ok(0);
+            // Tarama hiç dosya bulmadıysa eski kayıtlar da silinmeli.
+            let count = self.conn.execute("DELETE FROM files", [])?;
+            return Ok(count);
         }
         let placeholders: Vec<String> = paths
             .iter()

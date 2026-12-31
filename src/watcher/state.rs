@@ -26,8 +26,7 @@ pub fn project_key(project_path: &Path) -> String {
 }
 
 pub fn state_dir() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    Path::new(&home).join(".ctx-agent").join("watch-state")
+    crate::paths::watch_state_dir().unwrap_or_else(|_| PathBuf::from(".ctx-agent/watch-state"))
 }
 
 pub fn state_path(project_path: &Path) -> PathBuf {

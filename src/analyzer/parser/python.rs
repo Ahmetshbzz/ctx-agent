@@ -73,7 +73,13 @@ fn extract_python_module_constant(node: Node, source: &[u8]) -> Option<Extracted
     let type_ann = assignment
         .child_by_field_name("type")
         .map(|t| node_text(t, source).to_string())
-        .map(|t| if t.starts_with(':') { t } else { format!(": {}", t) })
+        .map(|t| {
+            if t.starts_with(':') {
+                t
+            } else {
+                format!(": {}", t)
+            }
+        })
         .unwrap_or_default();
     let value_node = assignment.child_by_field_name("right")?;
     let value_preview = value_preview(source, &value_node);
@@ -259,6 +265,10 @@ fn extract_python_import(node: Node, source: &[u8]) -> Option<ExtractedImport> {
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             match child.kind() {
+                // `from .app import Flask` içindeki göreli modül yolu.
+                "relative_import" => {
+                    path = node_text(child, source);
+                }
                 "dotted_name" if path.is_empty() => {
                     path = node_text(child, source);
                 }

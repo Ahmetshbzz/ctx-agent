@@ -21,6 +21,18 @@ pub fn blast_radius(db: &Database, file_id: i64) -> Result<Vec<(i64, String, usi
                 queue.push_back((dep_id, depth + 1));
             }
         }
+
+        // Go paketinde dosyalar birbirini import etmez; aynı dizin etki alanıdır.
+        if let Some(path) = db.get_file_path(current_id)? {
+            if path.ends_with(".go") {
+                for (sib_id, sib_path) in db.same_dir_go_files(&path)? {
+                    if visited.insert(sib_id) {
+                        result.push((sib_id, sib_path, depth + 1));
+                        queue.push_back((sib_id, depth + 1));
+                    }
+                }
+            }
+        }
     }
 
     // Sort by depth (closest first)

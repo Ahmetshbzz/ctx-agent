@@ -10,3 +10,4 @@ mod stats;
 mod symbols;
 
 pub use core::Database;
+pub use search::SearchHit;

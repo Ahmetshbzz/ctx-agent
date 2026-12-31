@@ -1,12 +1,14 @@
 pub mod graph;
 pub mod parser;
+pub mod resolve;
 pub mod scanner;
 
 use anyhow::{Context, Result};
+use rayon::prelude::*;
 use std::path::Path;
 
 use crate::db::Database;
-use parser::{parse_file, ExtractedSymbol};
+use parser::{parse_file, ExtractedSymbol, ParseResult};
 
 /// Run a full analysis of the project
 pub fn analyze_project(db: &Database, root: &Path) -> Result<AnalysisResult> {
@@ -17,15 +19,15 @@ pub fn analyze_project(db: &Database, root: &Path) -> Result<AnalysisResult> {
     let mut analyzed_files = 0usize;
     let mut skipped_files = 0usize;
     let mut all_paths: Vec<String> = Vec::new();
+    let mut pending: Vec<(usize, String, String)> = Vec::new();
 
-    for file in &files {
+    for (index, file) in files.iter().enumerate() {
         all_paths.push(file.relative_path.clone());
 
-        // Check if file needs re-analysis BEFORE upserting (hash changed)
+        // Hash değişmediyse yeniden ayrıştırma.
         let existing = db.get_file_by_path(&file.relative_path)?;
         let needs_reanalyze = existing.map(|f| f.hash != file.hash).unwrap_or(true);
 
-        // Upsert file into DB (updates hash, size, line_count)
         db.upsert_file(
             &file.relative_path,
             &file.language,
@@ -39,44 +41,49 @@ pub fn analyze_project(db: &Database, root: &Path) -> Result<AnalysisResult> {
             continue;
         }
 
-        // Get the file_id
+        pending.push((index, file.content.clone(), file.language.clone()));
+        analyzed_files += 1;
+    }
+
+    // Ayrıştırma CPU işidir; SQLite yazmaları ana iş parçacığında kalır.
+    let parsed: Vec<(usize, Option<ParseResult>)> = pending
+        .par_iter()
+        .map(|(index, content, language)| {
+            let file = &files[*index];
+            if file.parse {
+                (*index, parse_file(content, language).ok())
+            } else {
+                (*index, None)
+            }
+        })
+        .collect();
+
+    for (index, result) in parsed {
+        let file = &files[index];
         let file_id = db
             .get_file_id(&file.relative_path)?
             .context("File should exist after upsert")?;
 
-        // Clear old data for re-analysis
         db.clear_symbols(file_id)?;
         db.clear_dependencies(file_id)?;
 
-        // Parse with tree-sitter if supported
-        if scanner::is_parseable(&file.language) {
-            match parse_file(&file.content, &file.language) {
-                Ok(result) => {
-                    // Store symbols
-                    for sym in &result.symbols {
-                        store_symbol(db, file_id, sym, None)?;
-                        total_symbols += 1;
-                        total_symbols += sym.children.len();
-                    }
+        if let Some(result) = result {
+            for sym in &result.symbols {
+                store_symbol(db, file_id, sym, None)?;
+                total_symbols += 1;
+                total_symbols += sym.children.len();
+            }
 
-                    // Store imports as dependencies
-                    for imp in &result.imports {
-                        db.insert_dependency(
-                            file_id,
-                            &imp.path,
-                            &imp.kind,
-                            &serde_json::to_string(&imp.names).unwrap_or_else(|_| "[]".to_string()),
-                        )?;
-                        total_imports += 1;
-                    }
-                }
-                Err(_) => {
-                    // Parsing failed, but file is still tracked
-                }
+            for imp in &result.imports {
+                db.insert_dependency(
+                    file_id,
+                    &imp.path,
+                    &imp.kind,
+                    &serde_json::to_string(&imp.names).unwrap_or_else(|_| "[]".to_string()),
+                )?;
+                total_imports += 1;
             }
         }
-
-        analyzed_files += 1;
     }
 
     // Remove files that no longer exist

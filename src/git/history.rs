@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use git2::{Repository, Sort};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -38,9 +38,15 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
 
     let mut revwalk = repo.revwalk()?;
     revwalk.set_sorting(Sort::TIME)?;
-    revwalk
-        .push_head()
-        .context("Failed to push HEAD to revwalk")?;
+    // İlk commit yoksa revwalk HEAD'e bağlanamaz; taramayı düşürmeden geç.
+    if let Err(error) = revwalk.push_head() {
+        return Ok(GitAnalysisResult {
+            commits_analyzed: 0,
+            files_with_stats: 0,
+            decisions_found: 0,
+            error: Some(format!("Git history unavailable: {error}")),
+        });
+    }
 
     let mut file_stats: HashMap<String, GitFileStats> = HashMap::new();
     let mut decisions_found = 0;
@@ -110,15 +116,17 @@ pub fn analyze_git_history(db: &Database, project_root: &Path) -> Result<GitAnal
 
         // Detect decisions from commit messages
         // Conventional commits with "feat:", "fix:", "refactor:", "breaking:" etc.
-        let is_decision = message.starts_with("feat:")
-            || message.starts_with("feat(")
-            || message.starts_with("refactor:")
-            || message.starts_with("refactor(")
-            || message.contains("BREAKING")
-            || message.contains("migration")
-            || message.contains("replace")
-            || message.contains("switch to")
-            || message.contains("switch from");
+        let first_line = message.lines().next().unwrap_or("").trim();
+        let is_decision = first_line.starts_with("feat:")
+            || first_line.starts_with("feat(")
+            || first_line.starts_with("fix:")
+            || first_line.starts_with("fix(")
+            || first_line.starts_with("refactor:")
+            || first_line.starts_with("refactor(")
+            || first_line.starts_with("perf:")
+            || first_line.starts_with("perf(")
+            || message.contains("BREAKING CHANGE")
+            || message.contains("BREAKING:");
 
         if is_decision && !message.is_empty() {
             let related =

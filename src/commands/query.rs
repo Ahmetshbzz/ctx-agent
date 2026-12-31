@@ -7,12 +7,13 @@ pub(super) fn cmd_query(root: &Path, term: &str, json_mode: bool) -> Result<()> 
         let results = db.search(term)?;
         let entries: Vec<_> = results
             .iter()
-            .map(|(name, path, kind, signature)| {
+            .map(|hit| {
                 json!({
-                    "name": name,
-                    "kind": kind,
-                    "signature": signature,
-                    "file": path,
+                    "name": hit.name,
+                    "kind": hit.kind,
+                    "signature": hit.signature,
+                    "file": hit.path,
+                    "line": hit.start_line,
                 })
             })
             .collect();

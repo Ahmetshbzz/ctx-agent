@@ -92,8 +92,10 @@ pub fn extract_rust(
             "use_declaration" => {
                 let text = node_text(child, source);
                 let path = text
+                    .trim_start_matches("pub ")
                     .trim_start_matches("use ")
                     .trim_end_matches(';')
+                    .trim()
                     .to_string();
                 imports.push(ExtractedImport {
                     path,

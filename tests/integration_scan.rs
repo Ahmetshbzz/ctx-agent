@@ -85,7 +85,7 @@ func BuildCustomer() models.Customer {
     assert!(db
         .search("BuildCustomer\"")?
         .iter()
-        .any(|(name, _, _, _)| name == "BuildCustomer"));
+        .any(|hit| hit.name == "BuildCustomer"));
     assert!(db.search("\"*():-")?.is_empty());
     assert!(db.search("OR NEAR (")?.is_empty());
 

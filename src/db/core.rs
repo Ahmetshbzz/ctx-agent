@@ -131,8 +131,7 @@ impl Database {
             return Ok(PathBuf::from(path));
         }
 
-        let home = std::env::var("HOME").context("HOME environment variable is not set")?;
-        Ok(Path::new(&home).join(".ctx-agent").join("projects"))
+        crate::paths::projects_dir()
     }
 
     fn storage_paths(project_root: &Path, global_root: PathBuf) -> (PathBuf, PathBuf) {
